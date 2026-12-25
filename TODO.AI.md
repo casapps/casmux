@@ -8,6 +8,9 @@ remains unfinished until these items are implemented and verified.
 - [ ] Implement a per-user local server and IPC client with protected runtime
   sockets or named pipes, server discovery, lifecycle management, and health
   reporting.
+- [ ] Implement the optional browser client and its authenticated session
+  controls. Define its routes and login/session security behavior before
+  exposing the listener.
 - [ ] Add portable PTY process management so sessions, windows, and panes can
   start, attach, detach, resize, signal, and send input to shells and commands.
 - [ ] Persist live layouts and process metadata safely; implement atomic

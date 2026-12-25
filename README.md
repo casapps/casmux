@@ -25,23 +25,10 @@ GUI, TUI, and CLI surfaces.
 
 See `IDEA.md` for the full feature and design specification.
 
-## Installation
+## Build the scaffold
 
-```bash
-# universal install script (curl/wget, OS+arch detection, sudo-aware)
-curl -fsSL https://raw.githubusercontent.com/casapps/casmux/main/install.sh | sh
-
-# Homebrew (macOS/Linux)
-brew install casapps/casmux/casmux
-
-# Debian/Ubuntu
-curl -fsSL https://github.com/casapps/casmux/releases/latest/download/casmux.deb -o casmux.deb
-sudo dpkg -i casmux.deb
-```
-
-Or download a prebuilt binary for your platform from the
-[releases page](https://github.com/casapps/casmux/releases) — every release
-ships linux/darwin/windows/freebsd/netbsd/openbsd across amd64/arm64.
+There is no release or installer yet. Build the current scaffold from the
+repository root with the Docker-based development workflow below.
 
 ## Usage
 
@@ -56,11 +43,8 @@ Mode is auto-detected at launch, with `--ui gui|tui|cli` as an explicit
 override. The current detection selects GUI when a display is available, TUI
 for a suitable terminal, and CLI otherwise.
 
-The GUI surface treats **X11 and Wayland as equally first-class backends** —
-neither is a fallback for the other. Display scale factor (HiDPI) is read
-from the OS automatically. A single OS-level window is the default, with
-sessions/windows navigated inside it; an individual session or window can be
-popped out into its own window on request.
+The scaffold includes GUI dependencies configured for X11 and Wayland. The
+complete desktop interaction model and backend smoke tests are unfinished.
 
 ## Configuration
 

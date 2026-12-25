@@ -81,7 +81,7 @@ internal_org: casapps
 
 - Store user configuration, session layouts, recovery snapshots, notification
   history, and agent metadata in per-user platform-standard locations.
-- Treat imported configuration, process output, command lines, working
+- Treat user-provided configuration, process output, command lines, working
   directories, and agent-generated text as untrusted input. Display them as
   data and validate values before using them in filesystem or process actions.
 - A local session service and its clients are limited to the same user's
@@ -98,9 +98,87 @@ internal_org: casapps
 - Preserve familiar screen and tmux session, window, pane, and keybinding
   workflows where practical, while providing built-in equivalents of common
   plugin features.
-- Preserve familiar screen and tmux workflows without requiring import of
-  existing configuration or saved state.
+- Preserve familiar screen and tmux workflows without importing existing
+  configuration or saved state. casmux is unreleased, so no migration flow is
+  part of the initial product.
 - Do not require a plugin ecosystem, paid tier, account, or mandatory telemetry.
 - Do not silently re-execute saved commands during recovery.
 - Do not expose session control to other users, or over the network without the
   web client's login.
+
+### Product scope & non-goals
+
+- Build one self-contained application with GUI, TUI, CLI, and an optional
+  authenticated browser client for local sessions.
+- Keep sessions, coding-agent processes, and their data on the user's machine.
+- Provide common screen and tmux workflows and built-in plugin equivalents
+  without requiring a plugin manager.
+- Existing screen, tmux, or herdr configuration and saved state do not need to
+  be imported. casmux has not been released.
+- Do not require an account, paid tier, administrator privileges, or mandatory
+  telemetry.
+
+### Roles & permissions
+
+- The local user starts, attaches to, controls, and stops sessions and agents.
+- Same-user local clients may use the local session service. Other operating
+  system users cannot inspect or control those sessions.
+- Browser clients must authenticate before they can view or control sessions.
+
+### Data model & sensitivity
+
+- Sessions contain named windows and panes. Panes may hold a working directory,
+  command metadata, terminal output, and optional coding-agent identity/status.
+- Persist session layouts, recovery snapshots, preferences, notification
+  history, and agent metadata in per-user locations.
+- Working directories, command lines, terminal output, and session state are
+  sensitive user data. Keep them local and exclude them from ordinary logs.
+
+### Trust boundaries & external services
+
+- The local service trusts only same-user local clients and verifies access
+  using private per-user IPC paths and peer identity where supported.
+- The optional browser client is a network listener, disabled until started,
+  bound to the local machine by default, and requires login. Changing its bind
+  address may expose it to other machines.
+- casmux has no required external service and sends no session data to one.
+- User-provided configuration, process output, command lines, paths, and agent
+  text are untrusted inputs.
+
+### Threat model & abuse cases
+
+- Protect session controls, process input, command lines, working directories,
+  terminal output, configuration, and saved state.
+- A different local user may try to connect to session IPC; private directory
+  and socket permissions plus peer identity checks must refuse access.
+- A remote user may try to reach the browser listener; local-only binding is
+  the default, and authenticated access is required when the bind address is
+  changed.
+- Malicious process output or agent text may attempt terminal escape injection
+  or misleading UI. Render it as data and validate it before filesystem or
+  process actions.
+- A user may send input to the wrong pane or broadcast unexpectedly. Identify
+  the target panes before applying input and make synchronized input visible.
+
+### Security decisions & exceptions
+
+- Normal operation uses per-user storage and requires no elevated privileges.
+- Session IPC is local and restricted to the same user; there is no public
+  network session-control service.
+- The optional browser listener is the only network listener. It is disabled
+  until requested, local-only by default, and always requires login.
+- Do not restart saved commands automatically during recovery; require an
+  explicit user choice before re-executing them.
+- The GUI embeds the unmodified font assets supplied by `epaint_default_fonts`
+  0.33.3, retrieved from its crates.io package on 2026-12-24. The source is
+  <https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts>.
+  `Hack-Regular.ttf` and `emoji-icon-font.ttf` are distributed with their
+  included MIT notices; `NotoEmoji-Regular.ttf` uses OFL-1.1 and
+  `Ubuntu-Light.ttf` uses Ubuntu-font-1.0. Preserve the package's font notices
+  and include their full text in `LICENSE.md` through dependency attribution.
+
+### API routes
+
+No project-defined routes are specified yet. The optional browser client and
+its authenticated session-control routes remain to be designed before they
+are implemented.

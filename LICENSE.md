@@ -1,9 +1,6 @@
 # License
 
-<!-- GENERATED: third-party attribution section below is produced by `cargo about generate about.hbs`
-     from Cargo.lock. Status: no Cargo.lock exists yet (pre-implementation stage) — regenerate
-     this section immediately after the first `Cargo.lock` is committed, and on every dependency
-     change thereafter. Do not hand-edit anything below the third-party heading once generated. -->
+<!-- HAND-WRITTEN: project license, upstream notices, and embedded asset notices -->
 
 ## Project license
 
@@ -29,15 +26,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Third-party dependency attributions
+## Embedded assets
 
-No dependencies are vendored yet — this project has not reached the Rust
-implementation stage (no `Cargo.toml`/`Cargo.lock` exists). This section will
-be populated by `cargo about generate about.hbs` from `Cargo.lock` once
-implementation begins, per AI.md → PART 11 "License Compliance".
+The GUI embeds unmodified fonts supplied by `epaint_default_fonts` 0.33.3:
+Hack, Noto Emoji, Ubuntu, and emoji-icon-font. Their MIT, OFL-1.1, and
+Ubuntu-font-1.0 license notices are included below.
 
-## Embedded asset notices
+## Upstream notices
 
-No assets are embedded yet. Fonts, icons, theme data, and locale catalogs
-will be listed here with their upstream license/attribution as they are
-added, per AI.md's self-contained-assets rule.
+No upstream NOTICE or COPYING files are currently required.
+
+<!-- GENERATED: third-party crate attributions -->
