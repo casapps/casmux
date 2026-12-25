@@ -35,6 +35,9 @@ remains unfinished until these items are implemented and verified.
   detection for known and unknown command-line agents.
 - [ ] Complete supported-platform builds and exercise Linux, macOS, Windows,
   and BSD terminal workflows plus X11 and Wayland GUI backends.
+- [ ] Revisit `ttf-parser` 0.25.1 when a maintained compatible release or
+  replacement is available; `cargo audit` currently reports it unmaintained
+  and reports no fixed upgrade.
 - [ ] Verify default configuration, per-user paths, process trust boundaries,
   packaged binary behavior, and user-facing documentation against the
   implemented product.
