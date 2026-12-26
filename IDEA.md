@@ -1,12 +1,13 @@
 ## Project description
 
 casmux is a single-binary terminal multiplexer for developers. It combines
-persistent user-level sockets, workspaces, and panes with coding-agent
+persistent user-level socket instances, workspaces, and panes with coding-agent
 orchestration and common built-in multiplexer plugin features. One socket can
-hold many workspaces. A shared `server.sock` registry can track named
-user-level sockets across users, while each user's socket remains owned and
-controlled by that user. casmux is designed for interactive terminal work,
-with useful defaults and no required configuration.
+hold many workspaces. A shared `{internal_name}_server.sock` registry tracks
+named user-level instances across users, while each user's instance remains
+owned and controlled by that user. casmux supports interactive terminal work
+and administration across phones, tablets, laptops, and desktops, including
+high-resolution displays, with useful defaults and no required configuration.
 
 ## Project variables
 
@@ -19,20 +20,26 @@ internal_org: casapps
 
 ### Product surfaces and platforms
 
-- Provide GUI, TUI, and CLI surfaces over the same socket, workspace, pane,
-  and agent
-  capabilities. Automatically choose the best available surface and allow the
-  user to explicitly select one.
-- Provide an optional web client for attaching to and controlling the
-  authenticated user's workspaces and panes. It is off until started and
-  follows the authenticated browser and WebSocket contract in `SPEC.md`.
+- Provide GUI, TUI, and CLI surfaces over the same instance, workspace, pane,
+  and agent capabilities. Automatically choose the best available surface and
+  allow the user to explicitly select one.
+- Provide the web UI required by `AI.md` for the authenticated user's
+  instances, workspaces, and panes. The instance switcher lists, opens, and
+  closes only that user's instances. It is usable for administration and
+  terminal work on phones, tablets, laptops, and desktops, and follows the
+  browser and WebSocket contract in `SPEC.md`.
 - Keep GUI, TUI, and CLI clients user-level. Support a system-level global
-  `server.sock` registry when configured; it tracks user-owned named sockets
-  and does not become a system-owned multiplexer for users' processes.
+  `{internal_name}_server.sock` registry when configured; it tracks user-owned
+  named instances and does not become a system-owned multiplexer for users'
+  processes.
 - Support X11 and Wayland as first-class Linux and BSD GUI backends.
 - Support terminal workflows on Linux, macOS, Windows, and BSD. Respect
   terminal size and remain usable from narrow phone-sized terminals through
-  large desktop displays.
+  large desktop displays and high-resolution screens.
+- Make web layouts mobile-first and responsive across phone, tablet, laptop,
+  desktop, and high-resolution viewports. Keep administration and instance
+  switching usable with touch, keyboard, and pointer input. Adapt layout and
+  terminal controls to the available viewport and display scale.
 - Work without mandatory configuration. Settings and key bindings can be
   customized by the user.
 
@@ -56,26 +63,24 @@ internal_org: casapps
   back to `origin` when needed.
 - Keep a pane's working directory when creating a related pane. Allow a pane
   name without an explicit workspace to target the caller's current workspace.
-- The `server.sock` registry records named user-level socket instances and
-  their owning users. Each user registers, updates, and deregisters only their
-  own socket records through this registry. Registry records survive server
-  restarts and crashes. The registry is metadata and discovery; attach,
-  terminal input/output, and pane lifecycle control use the user's named
-  socket, never the global registry channel. When the system registry is
-  running, all users register through it; otherwise each user uses their own
-  registry as defined by `AI.md`.
-- A user-level socket supervises and tracks its workspaces, panes, and running
-  commands. It updates state when a user closes one of them. When it has no
-  active workspaces, its user-level socket endpoint may close and be removed;
-  this does not remove the shared registry endpoint while the registry is in
-  use.
+- The `{internal_name}_server.sock` registry records named user-level socket
+  instances and their owning users. Each user registers and deregisters their
+  own records through the registry; the user's title updates are reflected in
+  the record. Registry records survive server restarts and crashes. The
+  registry is metadata and discovery; attach, terminal input/output, and
+  instance lifecycle control use the user's `{name}.sock`, never the global
+  registry channel. When the system registry is running, all users register
+  through it; otherwise each user uses their own registry as defined by
+  `AI.md`.
+- Each named instance owns its `{name}.sock` endpoint and runs as its user.
+  The global registry does not carry instance traffic or start processes.
 - Recovery defaults to restoring everything: all sockets, workspaces, panes,
   and commands as they were. `ask` prompts once for an all-or-none restore;
   choosing none discards the saved workspace, pane, and command snapshot.
   Falsey recovery values disable restore, and recovery-specific aliases
   `always` and `none` are accepted. The default is `always`.
 - Support common multiplexer controls: splits, pane navigation and resizing,
-  pane navigation and reordering, layouts, zoom, copy mode, scrollback,
+  pane reordering, layouts, zoom, copy mode, scrollback,
   clipboard integration, mouse interaction, and nested multiplexer use.
 - Support synchronized pane input, sending a command or input to selected or
   all panes, moving panes between workspaces, and socket and workspace
@@ -113,22 +118,23 @@ internal_org: casapps
 
 - Store user configuration, socket records and runtime state, workspace and
   pane layouts, recovery snapshots, notification history, and agent metadata
-  in per-user platform-standard locations. The optional system-level registry
-  stores only the user ownership and discovery metadata required to find each
-  user's socket instances.
+  in per-user platform-standard locations. The optional system-level
+  `{internal_name}_server.sock` registry stores socket ownership and discovery
+  records as defined in `AI.md`; each peer can access only its own records.
 - Treat user-provided configuration, process output, command lines, working
   directories, and agent-generated text as untrusted input. Display them as
   data and validate values before using them in filesystem or process actions.
 - User-level socket services and clients are limited to the same user's
   account. The global registry accepts operations only for the caller's own
-  user-level socket records. Other users cannot inspect or control a user's
-  workspaces, panes, or processes.
+  records and lists only that user's instances. Other users cannot inspect or
+  control a user's workspaces, panes, or processes.
 - Starting, stopping, and sending input to a process can have effects in the
   user's projects. These actions are initiated by the user, and the interface
   identifies the target pane before applying them.
 - casmux does not require administrator privileges for ordinary user-level
   operation. The optional system registry may run with system scope as defined
-  by `AI.md`; it does not change ownership of GUI, TUI, CLI, sockets, or panes.
+  by `AI.md`; it does not change ownership of GUI, TUI, CLI, instances,
+  workspaces, or panes.
   The optional web client is the network listener and follows `SPEC.md`.
 
 ### Compatibility and non-goals
@@ -147,9 +153,10 @@ internal_org: casapps
 
 - Build one self-contained application with user-level GUI, TUI, CLI, and an
   optional authenticated browser client.
-- Keep user sockets, workspaces, panes, coding-agent processes, and their data
-  under the owning user's control. Permit the global `server.sock` registry to
-  have system scope as specified by `AI.md`.
+- Keep user instances, workspaces, panes, coding-agent processes, and their
+  data under the owning user's control. Permit the global
+  `{internal_name}_server.sock` registry to have system scope as specified by
+  `AI.md`.
 - Provide common screen and tmux workflows and built-in plugin equivalents
   without requiring a plugin manager.
 - Existing screen, tmux, or herdr configuration and saved state do not need to
@@ -160,23 +167,23 @@ internal_org: casapps
 ### Roles & permissions
 
 - Each operating-system user starts, attaches to, controls, and stops their own
-  named sockets, workspaces, panes, and agents.
+  named instances, workspaces, panes, and agents.
 - A user-level client can access only that user's socket instances. Through
-  `server.sock`, a user can register, update, and deregister only their own
-  socket records. The registry may be system-level and may list instances for
-  authenticated users, but does not grant cross-user process or terminal
-  access.
+  `{internal_name}_server.sock`, a user can register and deregister only their
+  own records; instance title changes update their records. The registry may
+  be system-level and lists only the authenticated user's instances; it does
+  not grant cross-user process or terminal access.
 - Browser clients authenticate as a user and can view or control only that
   user's instances, as constrained by `SPEC.md`.
 
 ### Data model & sensitivity
 
-- A named user socket contains workspaces; each workspace contains panes. A
+- A named user instance contains workspaces; each workspace contains panes. A
   pane may hold a working directory, command metadata, terminal output, and
   optional coding-agent identity/status.
-- The global `server.sock` registry holds socket discovery and ownership
-  metadata. The user-level socket holds that user's workspace, pane, process,
-  and terminal state.
+- The global `{internal_name}_server.sock` registry holds instance discovery
+  and ownership metadata. Each user's `{name}.sock` holds that user's
+  workspace, pane, process, and terminal state.
 - Persist user socket state, workspace and pane layouts, recovery snapshots,
   preferences, notification history, and agent metadata in per-user locations.
 - Working directories, command lines, terminal output, process state, and
@@ -187,7 +194,7 @@ internal_org: casapps
 
 - A user-level socket trusts only same-user local clients and verifies access
   using private per-user IPC paths and peer identity where supported.
-- When configured at system scope, `server.sock` is a trusted IPC service for
+- When configured at system scope, `{internal_name}_server.sock` is a trusted IPC service for
   socket registration, update, deregistration, and discovery. It verifies the
   caller and restricts mutations to records owned by that operating-system
   user; it carries no terminal input/output or pane-control stream.
@@ -202,7 +209,7 @@ internal_org: casapps
 - Protect registry records, user socket controls, process input, command lines,
   working directories, terminal output, configuration, and saved state.
 - A different local user may try to register, alter, remove, discover, or
-  attach to another user's socket. Peer identity and ownership checks must
+  attach to another user's instance. Peer identity and ownership checks must
   refuse unauthorized registry mutations and user-socket access.
 - A remote user may try to reach the browser listener; apply the authentication
   and origin protections defined in `SPEC.md`.
@@ -222,7 +229,8 @@ internal_org: casapps
 - Recovery restores saved commands by default, with the all-or-none `always`,
   `ask`, and falsey/`none` behavior defined above. The saved command snapshot
   and registry records have distinct lifecycles: discarding a recovery
-  snapshot does not silently deregister a socket from `server.sock`.
+  snapshot does not silently deregister an instance from
+  `{internal_name}_server.sock`.
 - The GUI embeds the unmodified font assets supplied by `epaint_default_fonts`
   0.33.3, retrieved from its crates.io package on 2026-12-24. The source is
   <https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts>.
@@ -235,13 +243,13 @@ internal_org: casapps
 
 | Method | Path | Auth | Purpose | Request / response |
 |---|---|---|---|---|
-| GET | `/ws` | Authenticated browser session; Origin checked per `SPEC.md` | Attach the browser terminal to the authenticated system user's existing instance | WebSocket terminal I/O and the text control messages defined in `SPEC.md`; attaching does not create, restart, or end an instance |
+| GET | `/ws` | Authenticated browser session; Origin checked per `SPEC.md` | Attach the browser terminal to the authenticated user's selected instance | WebSocket terminal I/O and the text control messages defined in `SPEC.md`; attaching does not create, restart, or end an instance |
 
 ### Page routes
 
 | Method | Path | Page or action | Auth | Purpose |
 |---|---|---|---|---|
-| GET | `/` | Browser terminal | Authenticated browser session | Attach to and switch among the authenticated system user's registered socket instances and workspaces |
+| GET | `/` | Instance switcher and browser terminal | Authenticated browser session | List and switch among the authenticated user's instances, then attach to an existing instance |
 
 ### Homepage
 
@@ -267,7 +275,7 @@ internal_org: casapps
 
 | Term | Meaning | Not |
 |---|---|---|
-| Socket | A named, user-owned multiplexer instance that contains workspaces and is registered for discovery through `server.sock`. | Multiplexer session, server registry |
+| Socket | The named `{name}.sock` endpoint of one user-owned instance; its instance is registered for discovery through `{internal_name}_server.sock`. | Multiplexer session, server registry |
 | Workspace | A named collection within one socket that contains panes; it is also the user-facing project grouping. | Multiplexer session, window |
 | Pane | A terminal area within a workspace that runs one shell, command, connection, or agent. | Window |
-| Registry | The `server.sock` service that records and discovers user-owned socket instances. | Socket, terminal-control channel |
+| Registry | The `{internal_name}_server.sock` service that records and discovers instances while exposing only the peer user's records. | Socket, terminal-control channel |
