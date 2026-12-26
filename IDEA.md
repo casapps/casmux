@@ -1,11 +1,12 @@
 ## Project description
 
-casmux is a single-binary terminal multiplexer for developers. It brings the
-persistent session management of screen and tmux together with herdr-style
-workspaces and coding-agent orchestration, and includes the common plugin
-features users otherwise have to install and maintain. It is designed for
-interactive local and remote terminal work, from small displays to large
-desktops, with useful defaults and no required configuration.
+casmux is a single-binary terminal multiplexer for developers. It combines
+persistent user-level sockets, workspaces, and panes with coding-agent
+orchestration and common built-in multiplexer plugin features. One socket can
+hold many workspaces. A shared `server.sock` registry can track named
+user-level sockets across users, while each user's socket remains owned and
+controlled by that user. casmux is designed for interactive terminal work,
+with useful defaults and no required configuration.
 
 ## Project variables
 
@@ -18,12 +19,16 @@ internal_org: casapps
 
 ### Product surfaces and platforms
 
-- Provide GUI, TUI, and CLI surfaces over the same session and agent
+- Provide GUI, TUI, and CLI surfaces over the same socket, workspace, pane,
+  and agent
   capabilities. Automatically choose the best available surface and allow the
   user to explicitly select one.
-- Provide an optional web client: a browser terminal for attaching to and
-  controlling sessions without SSH or a native client. It is off until the user
-  starts it and always requires a login.
+- Provide an optional web client for attaching to and controlling the
+  authenticated user's workspaces and panes. It is off until started and
+  follows the authenticated browser and WebSocket contract in `SPEC.md`.
+- Keep GUI, TUI, and CLI clients user-level. Support a system-level global
+  `server.sock` registry when configured; it tracks user-owned named sockets
+  and does not become a system-owned multiplexer for users' processes.
 - Support X11 and Wayland as first-class Linux and BSD GUI backends.
 - Support terminal workflows on Linux, macOS, Windows, and BSD. Respect
   terminal size and remain usable from narrow phone-sized terminals through
@@ -31,24 +36,51 @@ internal_org: casapps
 - Work without mandatory configuration. Settings and key bindings can be
   customized by the user.
 
-### Sessions and terminal workflows
+### Sockets, workspaces, and panes
 
-- Manage persistent sessions containing named windows and panes. Support
-  create, attach, detach, switch, list, rename, clone, and kill operations.
-- Run ordinary shells, commands, SSH connections, and coding agents in panes.
-  Keep a pane's working directory when creating a related window or pane.
-- Keep sessions available through client detaches and recover session layout
-  after application restarts or system interruptions. Offer saved snapshots and
-  a restore picker. By default, restore layout and working directories without
-  restarting prior commands; restarting commands requires an explicit user
-  choice.
+- A socket is a named per-user multiplexer instance. The default socket is
+  named `Default`; multiple sockets can separate projects or contexts. Each
+  socket can contain many workspaces, and each workspace contains panes.
+- A pane is the terminal unit that runs a shell, command, SSH connection, or
+  coding agent. Use `Workspace` and `Pane` as the user-facing names for the
+  workspace/project and window/pane concepts.
+- Support creating, attaching to, detaching from, switching, listing, renaming,
+  cloning, and closing sockets, workspaces, and panes as applicable.
+- The CLI supports `--socket`, `--workspace`, `--pane`, and `--dir` in any
+  order, with an optional command. Missing `--dir` uses the caller's current
+  directory; a missing command starts `$SHELL`. An existing requested workspace
+  and pane are selected without applying a supplied directory or command.
+- `casmux repo` is a repository shortcut on the current socket: use the
+  repository's push destination owner or organization as the workspace and the
+  repository name as the pane. Resolve the push destination first and fall
+  back to `origin` when needed.
+- Keep a pane's working directory when creating a related pane. Allow a pane
+  name without an explicit workspace to target the caller's current workspace.
+- The `server.sock` registry records named user-level socket instances and
+  their owning users. Each user registers, updates, and deregisters only their
+  own socket records through this registry. Registry records survive server
+  restarts and crashes. The registry is metadata and discovery; attach,
+  terminal input/output, and pane lifecycle control use the user's named
+  socket, never the global registry channel. When the system registry is
+  running, all users register through it; otherwise each user uses their own
+  registry as defined by `AI.md`.
+- A user-level socket supervises and tracks its workspaces, panes, and running
+  commands. It updates state when a user closes one of them. When it has no
+  active workspaces, its user-level socket endpoint may close and be removed;
+  this does not remove the shared registry endpoint while the registry is in
+  use.
+- Recovery defaults to restoring everything: all sockets, workspaces, panes,
+  and commands as they were. `ask` prompts once for an all-or-none restore;
+  choosing none discards the saved workspace, pane, and command snapshot.
+  Falsey recovery values disable restore, and recovery-specific aliases
+  `always` and `none` are accepted. The default is `always`.
 - Support common multiplexer controls: splits, pane navigation and resizing,
-  window navigation and reordering, layouts, zoom, copy mode, scrollback,
+  pane navigation and reordering, layouts, zoom, copy mode, scrollback,
   clipboard integration, mouse interaction, and nested multiplexer use.
 - Support synchronized pane input, sending a command or input to selected or
-  all panes, joining windows into panes, breaking panes into windows, and
-  session and window switchers with consistent numbering within each layer.
-- Provide status indicators for the active session, window, pane, prefix,
+  all panes, moving panes between workspaces, and socket and workspace
+  switchers with consistent numbering within each layer.
+- Provide status indicators for the active socket, workspace, pane, prefix,
   copy mode, and synchronized input. Show useful Git and process state, and
   support optional availability/weather information. Adapt status content to
   available width.
@@ -59,7 +91,7 @@ internal_org: casapps
   Git status indicators, tiling navigation, online/status widgets, file-tree
   access, file opening, pane controls, editor-aware navigation, and clipboard
   support. Users must not need a plugin manager or runtime plugin ecosystem.
-- Offer reusable session presets for shells, development languages, AI-agent
+- Offer reusable workspace presets for shells, development languages, AI-agent
   work, DevOps, monitoring, databases, builds, testing, SSH, and general
   productivity. Presets can be customized and named.
 
@@ -74,43 +106,50 @@ internal_org: casapps
 - Let users group and coordinate multiple agents, inspect their status, and
   broadcast input to selected agent panes.
 - Keep agent processes and data local to the user's machine. Do not send
-  commands, terminal output, environment values, or session state to a remote
+  commands, terminal output, environment values, or workspace state to a remote
   service as part of casmux operation.
 
 ### Stored data and trust boundaries
 
-- Store user configuration, session layouts, recovery snapshots, notification
-  history, and agent metadata in per-user platform-standard locations.
+- Store user configuration, socket records and runtime state, workspace and
+  pane layouts, recovery snapshots, notification history, and agent metadata
+  in per-user platform-standard locations. The optional system-level registry
+  stores only the user ownership and discovery metadata required to find each
+  user's socket instances.
 - Treat user-provided configuration, process output, command lines, working
   directories, and agent-generated text as untrusted input. Display them as
   data and validate values before using them in filesystem or process actions.
-- A local session service and its clients are limited to the same user's
-  account. Other local users must not be able to inspect or control sessions.
+- User-level socket services and clients are limited to the same user's
+  account. The global registry accepts operations only for the caller's own
+  user-level socket records. Other users cannot inspect or control a user's
+  workspaces, panes, or processes.
 - Starting, stopping, and sending input to a process can have effects in the
   user's projects. These actions are initiated by the user, and the interface
   identifies the target pane before applying them.
-- casmux does not require administrator privileges for ordinary operation. The
-  web client is its only network listener, reachable from the local machine only
-  unless the user changes the listen address.
+- casmux does not require administrator privileges for ordinary user-level
+  operation. The optional system registry may run with system scope as defined
+  by `AI.md`; it does not change ownership of GUI, TUI, CLI, sockets, or panes.
+  The optional web client is the network listener and follows `SPEC.md`.
 
 ### Compatibility and non-goals
 
-- Preserve familiar screen and tmux session, window, pane, and keybinding
+- Preserve familiar screen and tmux socket, workspace, pane, and keybinding
   workflows where practical, while providing built-in equivalents of common
   plugin features.
 - Preserve familiar screen and tmux workflows without importing existing
   configuration or saved state. casmux is unreleased, so no migration flow is
   part of the initial product.
 - Do not require a plugin ecosystem, paid tier, account, or mandatory telemetry.
-- Do not silently re-execute saved commands during recovery.
-- Do not expose session control to other users, or over the network without the
-  web client's login.
+- Do not expose a user's workspace or pane control to another user. Browser
+  control requires the authentication defined in `SPEC.md`.
 
 ### Product scope & non-goals
 
-- Build one self-contained application with GUI, TUI, CLI, and an optional
-  authenticated browser client for local sessions.
-- Keep sessions, coding-agent processes, and their data on the user's machine.
+- Build one self-contained application with user-level GUI, TUI, CLI, and an
+  optional authenticated browser client.
+- Keep user sockets, workspaces, panes, coding-agent processes, and their data
+  under the owning user's control. Permit the global `server.sock` registry to
+  have system scope as specified by `AI.md`.
 - Provide common screen and tmux workflows and built-in plugin equivalents
   without requiring a plugin manager.
 - Existing screen, tmux, or herdr configuration and saved state do not need to
@@ -120,40 +159,53 @@ internal_org: casapps
 
 ### Roles & permissions
 
-- The local user starts, attaches to, controls, and stops sessions and agents.
-- Same-user local clients may use the local session service. Other operating
-  system users cannot inspect or control those sessions.
-- Browser clients must authenticate before they can view or control sessions.
+- Each operating-system user starts, attaches to, controls, and stops their own
+  named sockets, workspaces, panes, and agents.
+- A user-level client can access only that user's socket instances. Through
+  `server.sock`, a user can register, update, and deregister only their own
+  socket records. The registry may be system-level and may list instances for
+  authenticated users, but does not grant cross-user process or terminal
+  access.
+- Browser clients authenticate as a user and can view or control only that
+  user's instances, as constrained by `SPEC.md`.
 
 ### Data model & sensitivity
 
-- Sessions contain named windows and panes. Panes may hold a working directory,
-  command metadata, terminal output, and optional coding-agent identity/status.
-- Persist session layouts, recovery snapshots, preferences, notification
-  history, and agent metadata in per-user locations.
-- Working directories, command lines, terminal output, and session state are
-  sensitive user data. Keep them local and exclude them from ordinary logs.
+- A named user socket contains workspaces; each workspace contains panes. A
+  pane may hold a working directory, command metadata, terminal output, and
+  optional coding-agent identity/status.
+- The global `server.sock` registry holds socket discovery and ownership
+  metadata. The user-level socket holds that user's workspace, pane, process,
+  and terminal state.
+- Persist user socket state, workspace and pane layouts, recovery snapshots,
+  preferences, notification history, and agent metadata in per-user locations.
+- Working directories, command lines, terminal output, process state, and
+  workspace/pane state are sensitive user data. Keep them local and exclude
+  them from ordinary logs.
 
 ### Trust boundaries & external services
 
-- The local service trusts only same-user local clients and verifies access
+- A user-level socket trusts only same-user local clients and verifies access
   using private per-user IPC paths and peer identity where supported.
-- The optional browser client is a network listener, disabled until started,
-  bound to the local machine by default, and requires login. Changing its bind
-  address may expose it to other machines.
+- When configured at system scope, `server.sock` is a trusted IPC service for
+  socket registration, update, deregistration, and discovery. It verifies the
+  caller and restricts mutations to records owned by that operating-system
+  user; it carries no terminal input/output or pane-control stream.
+- The optional browser client follows the listener, authentication, and
+  WebSocket rules in `SPEC.md`.
 - casmux has no required external service and sends no session data to one.
 - User-provided configuration, process output, command lines, paths, and agent
   text are untrusted inputs.
 
 ### Threat model & abuse cases
 
-- Protect session controls, process input, command lines, working directories,
-  terminal output, configuration, and saved state.
-- A different local user may try to connect to session IPC; private directory
-  and socket permissions plus peer identity checks must refuse access.
-- A remote user may try to reach the browser listener; local-only binding is
-  the default, and authenticated access is required when the bind address is
-  changed.
+- Protect registry records, user socket controls, process input, command lines,
+  working directories, terminal output, configuration, and saved state.
+- A different local user may try to register, alter, remove, discover, or
+  attach to another user's socket. Peer identity and ownership checks must
+  refuse unauthorized registry mutations and user-socket access.
+- A remote user may try to reach the browser listener; apply the authentication
+  and origin protections defined in `SPEC.md`.
 - Malicious process output or agent text may attempt terminal escape injection
   or misleading UI. Render it as data and validate it before filesystem or
   process actions.
@@ -165,10 +217,12 @@ internal_org: casapps
 - Normal operation uses per-user storage and requires no elevated privileges.
 - Session IPC is local and restricted to the same user; there is no public
   network session-control service.
-- The optional browser listener is the only network listener. It is disabled
-  until requested, local-only by default, and always requires login.
-- Do not restart saved commands automatically during recovery; require an
-  explicit user choice before re-executing them.
+- The optional browser listener follows the address, login, and Origin rules in
+  `SPEC.md`.
+- Recovery restores saved commands by default, with the all-or-none `always`,
+  `ask`, and falsey/`none` behavior defined above. The saved command snapshot
+  and registry records have distinct lifecycles: discarding a recovery
+  snapshot does not silently deregister a socket from `server.sock`.
 - The GUI embeds the unmodified font assets supplied by `epaint_default_fonts`
   0.33.3, retrieved from its crates.io package on 2026-12-24. The source is
   <https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts>.
@@ -179,6 +233,41 @@ internal_org: casapps
 
 ### API routes
 
-No project-defined routes are specified yet. The optional browser client and
-its authenticated session-control routes remain to be designed before they
-are implemented.
+| Method | Path | Auth | Purpose | Request / response |
+|---|---|---|---|---|
+| GET | `/ws` | Authenticated browser session; Origin checked per `SPEC.md` | Attach the browser terminal to the authenticated system user's existing instance | WebSocket terminal I/O and the text control messages defined in `SPEC.md`; attaching does not create, restart, or end an instance |
+
+### Page routes
+
+| Method | Path | Page or action | Auth | Purpose |
+|---|---|---|---|---|
+| GET | `/` | Browser terminal | Authenticated browser session | Attach to and switch among the authenticated system user's registered socket instances and workspaces |
+
+### Homepage
+
+- `title`: Terminal workspaces
+- `description`: Attach to and manage your casmux workspaces and panes.
+- `sections`:
+  - `id`: terminal
+  - `component`: Browser terminal
+
+### UI components
+
+| Name | Block and elements | Variants and states |
+|---|---|---|
+| Browser terminal | Terminal grid, socket/workspace/pane switcher, connection state | Connected, reconnecting, disconnected, attached |
+
+### JavaScript features
+
+| File | Page or component | User action | Why HTML and CSS cannot do it |
+|---|---|---|---|
+| `static/js/pages/home.js` | Browser terminal | Render terminal output, send terminal input, resize, and switch focus over `/ws` | Interactive terminal I/O requires a persistent WebSocket connection and keyboard handling |
+
+### Terminology
+
+| Term | Meaning | Not |
+|---|---|---|
+| Socket | A named, user-owned multiplexer instance that contains workspaces and is registered for discovery through `server.sock`. | Multiplexer session, server registry |
+| Workspace | A named collection within one socket that contains panes; it is also the user-facing project grouping. | Multiplexer session, window |
+| Pane | A terminal area within a workspace that runs one shell, command, connection, or agent. | Window |
+| Registry | The `server.sock` service that records and discovers user-owned socket instances. | Socket, terminal-control channel |
