@@ -55,8 +55,9 @@ internal_org: casapps
   cloning, and closing sockets, workspaces, and panes as applicable.
 - The CLI supports `--socket`, `--workspace`, `--pane`, and `--dir` in any
   order, with an optional command. Missing `--dir` uses the caller's current
-  directory; a missing command starts `$SHELL`. An existing requested workspace
-  and pane are selected without applying a supplied directory or command.
+  directory; a missing command starts `$SHELL`. If a requested workspace
+  and/or pane already exists, select the matching existing target and ignore
+  the supplied directory and command.
 - `casmux repo` is a repository shortcut on the current socket: use the
   repository's push destination owner or organization as the workspace and the
   repository name as the pane. Resolve the push destination first and fall
@@ -82,6 +83,18 @@ internal_org: casapps
 - Support common multiplexer controls: splits, pane navigation and resizing,
   pane reordering, layouts, zoom, copy mode, scrollback,
   clipboard integration, mouse interaction, and nested multiplexer use.
+- Keyboard and mouse are both first-class, simultaneous input methods. Every
+  workspace and pane operation has keyboard controls and mouse controls where
+  the interaction fits: focus and switching, split and resize, scrolling,
+  selection, and copy. When a pane application requests terminal mouse input,
+  forward its events; provide an explicit modifier override for casmux
+  selection and scrolling.
+- Clipboard use is also available through both mouse selection and keyboard
+  shortcuts, with platform clipboard integration. Copy and paste use familiar
+  terminal shortcuts (Ctrl+Shift+C/V and platform equivalents); Ctrl+C remains
+  the pane interrupt. casmux owns terminal text selection and extraction, so
+  copied text contains only the selected pane content, without gutters,
+  decorations, or padding. Soft-wrapped rows join; real line breaks remain.
 - Support synchronized pane input, sending a command or input to selected or
   all panes, moving panes between workspaces, and socket and workspace
   switchers with consistent numbering within each layer.
@@ -151,8 +164,8 @@ internal_org: casapps
 
 ### Product scope & non-goals
 
-- Build one self-contained application with user-level GUI, TUI, CLI, and an
-  optional authenticated browser client.
+- Build one self-contained application with user-level GUI, TUI, CLI, and the
+  authenticated browser UI served by the same binary.
 - Keep user instances, workspaces, panes, coding-agent processes, and their
   data under the owning user's control. Permit the global
   `{internal_name}_server.sock` registry to have system scope as specified by
@@ -195,12 +208,14 @@ internal_org: casapps
 - A user-level socket trusts only same-user local clients and verifies access
   using private per-user IPC paths and peer identity where supported.
 - When configured at system scope, `{internal_name}_server.sock` is a trusted IPC service for
-  socket registration, update, deregistration, and discovery. It verifies the
-  caller and restricts mutations to records owned by that operating-system
-  user; it carries no terminal input/output or pane-control stream.
-- The optional browser client follows the listener, authentication, and
+  socket registration, heartbeat/title updates, deregistration, and discovery.
+  It verifies the caller and restricts operations to records owned by that
+  operating-system user; it carries no terminal input/output or pane-control
+  stream.
+- The browser client follows the listener, authentication, and
   WebSocket rules in `SPEC.md`.
-- casmux has no required external service and sends no session data to one.
+- casmux has no required external service and sends no multiplexer state to
+  one.
 - User-provided configuration, process output, command lines, paths, and agent
   text are untrusted inputs.
 
@@ -222,9 +237,9 @@ internal_org: casapps
 ### Security decisions & exceptions
 
 - Normal operation uses per-user storage and requires no elevated privileges.
-- Session IPC is local and restricted to the same user; there is no public
-  network session-control service.
-- The optional browser listener follows the address, login, and Origin rules in
+- Instance IPC is local and restricted to the same user; there is no public
+  network instance-control service.
+- The browser listener follows the address, login, and Origin rules in
   `SPEC.md`.
 - Recovery restores saved commands by default, with the all-or-none `always`,
   `ask`, and falsey/`none` behavior defined above. The saved command snapshot
@@ -249,7 +264,7 @@ internal_org: casapps
 
 | Method | Path | Page or action | Auth | Purpose |
 |---|---|---|---|---|
-| GET | `/` | Instance switcher and browser terminal | Authenticated browser session | List and switch among the authenticated user's instances, then attach to an existing instance |
+| GET | `/` | Instance switcher and browser terminal | Authenticated browser session | List, create, close, and switch among the authenticated user's instances, then attach to the selected instance |
 
 ### Homepage
 
