@@ -1,0 +1,15 @@
+services:
+  dev:
+    image: casmux:devel
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    working_dir: /app
+    volumes:
+      - ..:/app
+    command: ["cargo", "run", "--", "--ui", "cli"]
+    networks:
+      - casmux
+networks:
+  casmux:
+    name: casmux-dev

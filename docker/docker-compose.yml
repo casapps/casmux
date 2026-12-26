@@ -1,0 +1,13 @@
+services:
+  casmux:
+    image: casmux:latest
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    init: true
+    restart: unless-stopped
+    networks:
+      - casmux
+networks:
+  casmux:
+    name: casmux

@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.dockerignore
+target/
+.env
+.env.*
+*.md
+!IDEA.md
+!README.md
+LICENSE.md
+!LICENSE.md
+volumes/
+.DS_Store
+Thumbs.db
+*.stackdump

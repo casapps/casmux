@@ -100,4 +100,5 @@ $RECYCLE.BIN/
 **/*.rewrite.sh
 **/*.refactor.sh
 
-
+# Rust build output
+/target/

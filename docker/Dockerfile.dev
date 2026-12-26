@@ -1,0 +1,4 @@
+FROM casjaysdev/rust:latest
+
+WORKDIR /app
+CMD ["cargo", "run", "--", "--ui", "cli"]

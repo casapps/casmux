@@ -1,0 +1,30 @@
+[package]
+name = "casmux"
+version = "0.1.0"
+edition = "2024"
+description = "A persistent terminal multiplexer with built-in agent workflows"
+license = "MIT"
+authors = ["casjay <git-admin@casjaysdev.pro>"]
+repository = "https://github.com/casapps/casmux"
+homepage = ""
+rust-version = "1.101"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+crossterm = "0.29"
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+toml = "0.9"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

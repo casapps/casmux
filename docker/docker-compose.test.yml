@@ -1,0 +1,12 @@
+services:
+  test:
+    image: casjaysdev/rust:latest
+    working_dir: /app
+    volumes:
+      - ..:/app
+    command: ["cargo", "test", "--workspace", "--all-features", "--no-fail-fast"]
+    networks:
+      - casmux
+networks:
+  casmux:
+    name: casmux-test
