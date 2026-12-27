@@ -84,11 +84,11 @@ for the toolchain and output locations.
 
 ## Testing
 
-The project test and lint targets use the configured Docker toolchain:
+The test target runs formatting, Clippy, dependency checks, coverage tests, and
+binary checks in the configured Docker toolchain:
 
 ```bash
 make test
-make lint
 ```
 
 GUI backend verification requires separate X11 and Wayland display forwarding.

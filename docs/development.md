@@ -22,11 +22,11 @@ checkout under the project-scoped temporary directory.
 
 ## Testing and linting
 
-Run the project targets from the repository root:
+Run the test target from the repository root. It runs formatting, Clippy,
+dependency checks, coverage tests, and binary checks:
 
 ```bash
 make test
-make lint
 ```
 
 The targets use the Docker Rust toolchain. GUI work also needs separate X11 and
