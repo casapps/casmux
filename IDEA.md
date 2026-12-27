@@ -58,6 +58,13 @@ internal_org: casapps
   directory; a missing command starts `$SHELL`. If a requested workspace
   and/or pane already exists, select the matching existing target and ignore
   the supplied directory and command.
+- Provide a built-in CLI batch operation that takes a workspace, a parent
+  directory, and a command. It enumerates the parent directory's immediate
+  child directories and, for each one, creates or selects a pane named after
+  that directory, sets its working directory to that child, and starts the
+  command there. Ignore non-directory entries. If the matching workspace and
+  pane already exist, select the pane and ignore the supplied directory and
+  command, following the existing-target behavior above.
 - `casmux repo` is a repository shortcut on the current socket: use the
   repository's push destination owner or organization as the workspace and the
   repository name as the pane. Resolve the push destination first and fall

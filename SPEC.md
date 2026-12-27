@@ -21,12 +21,12 @@ Login is AI.md's per-system-user `sys_` token; there is no option to turn it off
 
 ## Rule Overrides
 
-### Client-side JavaScript for the terminal view
+### Client-side JavaScript
 
-For the live terminal view only, this overrides AI.md's closed JavaScript list and its works-without-JavaScript rule:
+This permits the browser-side JavaScript that AI.md PART 15 requires or allows. It overrides PART 0's Rust-only source rule only for those browser assets, and it follows every file, size, security, accessibility, and progressive-enhancement limit in PART 15. It also overrides PART 15's closed JavaScript list and works-without-JavaScript rule only for the terminal view:
 
 - Terminal grid rendering
 - Keyboard event capture and forwarding
 - WebSocket message handling
 
-Validation, authentication and session management stay server-side.
+All other browser JavaScript follows PART 15, including its shared `app.js`, PWA service worker, interactive API documentation, and declared scoped files. Validation, authentication, session management, and other security decisions stay server-side.
