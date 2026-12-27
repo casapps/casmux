@@ -39,18 +39,22 @@ the available command and flag reference after building the application.
 
 ## GUI/TUI/CLI mode behavior
 
-Mode is auto-detected at launch, with `--ui gui|tui|cli` as an explicit
-override. The current detection selects GUI when a display is available, TUI
-for a suitable terminal, and CLI otherwise.
+Mode is auto-detected at launch. Set `display.mode` in `cli.yml` to `auto`,
+`gui` or `tui` to choose the default native interface; command invocations use
+the CLI.
 
 The scaffold includes GUI dependencies configured for X11 and Wayland. The
 complete desktop interaction model and backend smoke tests are unfinished.
 
 ## Configuration
 
-casmux works with its built-in defaults. The current configuration supports
-selecting the default UI mode in the per-user `config.toml`; see
-`assets/default-config.toml`.
+casmux works with its built-in defaults. On first launch it creates the
+per-user `cli.yml` with its defaults commented out. Set `display.mode` to
+`auto`, `gui` or `tui` to choose the default native interface. Display and TUI
+settings resolve from built-in defaults, the optional read-only system file,
+then the user's file. On Linux, the system file is
+`/etc/casapps/cli/casmux.yml`; the embedded user-file template is in
+`assets/default-cli.yml`.
 
 ## Development
 

@@ -134,6 +134,19 @@ internal_org: casapps
   commands, terminal output, environment values, or workspace state to a remote
   service as part of casmux operation.
 
+### Built-in fonts
+
+- Bundle selectable Nerd Font families for app-rendered terminal content and
+  native GUI text, including Source Code Pro (the patched `SauceCodePro`
+  family), Space Mono, Ubuntu Mono, Noto Sans Mono, and Nerd Fonts Symbols
+  Only, with room to add compatible families. Font selection and size are user
+  preferences. A TUI rendered by an external terminal uses that terminal's
+  configured font; casmux cannot select or bundle its font.
+- Before bundling each font file, record its exact upstream source, version,
+  license, retrieval date, and required notices in `LICENSE.md` and the
+  attribution page, following AI.md PART 0. Keep each font's applicable license
+  with the distributed binary.
+
 ### Stored data and trust boundaries
 
 - Store user configuration, socket records and runtime state, workspace and
@@ -292,6 +305,9 @@ internal_org: casapps
 | File | Page or component | User action | Why HTML and CSS cannot do it |
 |---|---|---|---|
 | `static/js/pages/home.js` | Browser terminal | Render terminal output, send terminal input, resize, and switch focus over `/ws` | Interactive terminal I/O requires a persistent WebSocket connection and keyboard handling |
+| `static/js/pages/health.js` | Health page | Receive health update events, reload on a server-pushed change, and pause or resume the live refresh countdown | HTML and CSS cannot consume an EventSource stream or react to its server-pushed events |
+| `static/js/docs-swagger.js` | Swagger UI page | Mount the interactive Swagger UI from the local OpenAPI document | HTML and CSS cannot render and operate an interactive OpenAPI explorer |
+| `static/js/docs-graphql.js` | GraphiQL page | Mount the interactive GraphiQL editor and send queries to the versioned GraphQL endpoint | HTML and CSS cannot render and operate an interactive GraphQL editor |
 
 ### Terminology
 

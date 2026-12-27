@@ -26,6 +26,11 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
   operation, `casmux repo` shortcut, and existing-target behavior.
 - [ ] Build interactive GUI, TUI, and CLI surfaces over the shared session core;
   verify both X11 and Wayland GUI backends.
+- [ ] Add selectable, locally bundled Nerd Font families for app-rendered
+  terminal and GUI surfaces (Source Code Pro/SauceCodePro, Space Mono, Ubuntu
+  Mono, Noto Sans Mono, and Nerd Fonts Symbols Only); verify per-file licenses,
+  attribution, fallback, and user font preferences. External-terminal TUI
+  rendering uses the terminal's own font.
 - [ ] Implement local agent lifecycle, input, grouping, broadcast, and
   best-effort state detection for known and unknown CLI agents.
 - [ ] Complete Linux, macOS, Windows, and BSD target support and terminal

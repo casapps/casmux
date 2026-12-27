@@ -396,7 +396,7 @@ If this project's GUI surface is in scope, it MUST support **both** X11 and Wayl
 
 This project's source code is **exclusively Rust** — application, library, server, build automation, and test code alike.
 
-- No C, C++, Objective-C, Swift, Go, Python, JavaScript, TypeScript, or shell-script source files contribute to the produced binary
+- No C, C++, Objective-C, Swift, Go, Python, JavaScript, TypeScript, or shell-script source files contribute to the produced binary. The one exception is the web UI's browser assets (`app.js`, the service worker and the declared feature scripts): they are embedded as data and run in the browser, never as part of the binary
 - `build.rs`, `xtask/`, and any task automation are written in Rust — not Make, not Bash, not Python
 - Small `docker/rootfs/usr/local/bin/entrypoint.sh` and `docker/` shell helpers are tolerated because they orchestrate the container, not the application; they MUST NOT contain application or server logic
 - Third-party crates that internally vendor C code (e.g., compression, crypto, SQLite, GUI) are allowed only when (a) no pure-Rust equivalent is viable, (b) the C code is statically linked into the final binary, (c) it does NOT require a system C lib at runtime (no `*-sys`-style dynamic linkage to system-installed `.so`/`.dylib`/`.dll`), and (d) the dependency is documented in `IDEA.md` and `LICENSE.md`. `aws-lc-rs` (the `rustls` crypto provider) is pre-granted this exception (small, audited, ubiquitous); `ring` is deprecated by `rustls`, has no ML-KEM and is not used (`cargo tree -i ring` prints nothing) — still requires LICENSE.md attribution but no per-project IDEA.md write-up. Larger vendored-C dependencies (e.g. `rusqlite` with `bundled`) remain a per-project IDEA.md exception
@@ -420,11 +420,13 @@ The deliverable for each supported target is **one statically linked binary** th
 
 **Rules:**
 - No `glibc` runtime dependency on Linux release artifacts — musl by default; BSD artifacts use the platform's native libc, statically linked where allowed
+- A BSD artifact may link the base system libc dynamically where the build environment has no static libraries for it; the static rule is about third-party libraries. It is cross-compiled in the Docker image when the image can link the target, and otherwise built and tested inside a QEMU/KVM guest of that BSD, the one toolchain environment allowed besides Docker, never on the host
 - No third-party `.so` / `.dylib` / `.dll` shipped alongside the binary; no `LD_LIBRARY_PATH`/`DYLD_LIBRARY_PATH`/wrapper-script tricks to find runtime libs
 - `cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl` inside the Docker image MUST produce a binary that passes a "no unexpected dynamic deps" check (`ldd`, `otool -L`, `dumpbin /dependents`) appropriate to the target
 - X11 and Wayland are runtime-discovered display sockets, not link-time dependencies
+- The GUI is not part of these static artifacts: it is the separate `gui` artifact ("GUI Build Separation")
 - Plugin systems, `dlopen` of arbitrary user code, and runtime extension loading from disk are forbidden unless IDEA.md explicitly defines a hardened plugin contract
-- Server capability (database driver, web templating, HTTP stack) is compiled into the same binary as the GUI/TUI/CLI layers — there is no separate "server-only" build artifact
+- Server capability (database driver, web templating, HTTP stack) is compiled into the same binary as the TUI/CLI layers — there is no separate "server-only" build artifact
 
 ### CRITICAL: Self-Contained Assets (with a Scoped Runtime-Data Exception)
 
@@ -1233,10 +1235,16 @@ allow = [
   "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later",
 ]
 # root certificate data only, never a blanket allow; LICENSE.md carries the agreement text
-exceptions = [{ crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] }]
+exceptions = [
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+  # font data embedded by the GUI
+  { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+]
 ```
 
 An AGPL crate IDEA.md names gets its own per-crate entry in `exceptions`, never a blanket allow.
+
+**Embedded fonts.** `epaint_default_fonts` (the `default_fonts` of `egui`) is font data under `OFL-1.1` and `Ubuntu-font-1.0`. Both are allowed for that crate only, in `deny.toml` and in `about.toml` (`[epaint_default_fonts] accepted = [...]`); `LICENSE.md` carries their texts.
 
 ## License & Attribution
 
@@ -2764,6 +2772,8 @@ Before proceeding, confirm you understand:
 4. **CLI**
 
 **Override priority is:**
+A service manager always runs headless ("Headless"); nothing overrides that. Otherwise:
+
 1. `display.mode` in `cli.yml` (`auto`, `gui` or `tui`; the global file, then the user's; "CLI Display Mode Hierarchy")
 2. automatic detection using the priority above
 
@@ -2786,6 +2796,7 @@ Choose GUI when **all** are true:
 - the process is **not** running in SSH/MOSH/remote-shell style contexts
 - a desktop/session display stack is available
 - the invocation is interactive enough for windowed UX
+- `TERM` is not `dumb`: a dumb terminal gets no automatic GUI (`display.mode: gui` in `cli.yml` still forces it)
 
 **Treat these as remote-shell / non-local GUI blockers:**
 - `SSH_CONNECTION`, `SSH_CLIENT`, `SSH_TTY`
@@ -2816,7 +2827,7 @@ Choose TUI when GUI is not selected and **all** are true:
 - `TERM=dumb`
 - stdout or stdin is not a TTY
 - `CI=true` or similar automation context
-- `NO_COLOR=1` or another plain-output requirement **when the TUI depends on color/alternate-screen/cursor control**
+- a non-empty `NO_COLOR` or another plain-output requirement **when the TUI depends on color/alternate-screen/cursor control**
 - explicit `--plain`, `--json`, `--quiet`, or script-oriented modes
 
 ### CLI
@@ -2837,14 +2848,16 @@ pub enum UiMode {
     Gui,
     Tui,
     Cli,
-    // Explicit/forced only — never chosen by smart-detect
+    // Headless: forced, started by a service manager, or no terminal, display or command
     Server
 }
 
 pub fn detect_ui_mode(env: &Env, caps: &Capabilities) -> UiMode {
-    // Server mode is forced-only: an explicit flag, subcommand, or config
-    // value short-circuits detection entirely. It is never inferred from
-    // environment signals (headless, non-TTY, CI, SSH, etc.).
+    // A service manager always runs headless; display.mode never overrides it
+    if env.explicit_server_mode() || caps.launched_by_service_manager {
+        return UiMode::Server;
+    }
+
     if let Some(forced) = env.forced_ui_mode() {
         return forced;
     }
@@ -2862,7 +2875,12 @@ pub fn detect_ui_mode(env: &Env, caps: &Capabilities) -> UiMode {
         || caps.local_windows_session
         || caps.local_macos_session;
 
-    if caps.gui_supported && !remote_shell && display_available && caps.interactive_launch {
+    // No terminal, no display and no command: headless (see "Headless")
+    if !caps.stdin_tty && !caps.stdout_tty && !display_available && !caps.command_given {
+        return UiMode::Server;
+    }
+
+    if caps.gui_supported && !env.is("TERM", "dumb") && !remote_shell && display_available && caps.interactive_launch {
         return UiMode::Gui;
     }
 
@@ -2870,7 +2888,7 @@ pub fn detect_ui_mode(env: &Env, caps: &Capabilities) -> UiMode {
         || !caps.stdout_tty
         || env.is("TERM", "dumb")
         || env.truthy("CI")
-        || (env.truthy("NO_COLOR") && caps.tui_requires_formatting)
+        || (env.non_empty("NO_COLOR") && caps.tui_requires_formatting)
         || caps.machine_output_requested;
 
     if caps.tui_supported && !plain_or_noninteractive {
@@ -6559,7 +6577,7 @@ When `NO_COLOR` is set and non-empty, disable ANSI color output. If the TUI depe
 | local desktop with display | allowed | fallback | fallback |
 | SSH with TTY | no auto-GUI | allowed if terminal capable | fallback |
 | `TERM=dumb` | no auto-GUI | avoid | use CLI |
-| `NO_COLOR=1` | GUI unaffected unless project says otherwise | avoid color-dependent TUI | prefer CLI/plain |
+| `NO_COLOR` non-empty | GUI unaffected unless project says otherwise | avoid color-dependent TUI | prefer CLI/plain |
 | stdout piped | avoid GUI | avoid TUI | use CLI |
 
 ---
@@ -6621,10 +6639,10 @@ This is the recommended starting point for satisfying common application and ser
 | Image decoding | `image`, `kamadak-exif`, `zune-image` | `libjpeg-sys`, `libpng-sys` |
 | TUI | `ratatui` + `crossterm` (pure Rust on Windows / Unix) | `ncurses-rs` (links system ncurses) |
 | Clipboard | `arboard` (pure-Rust on Linux via `x11rb` + Wayland data-device protocol; native APIs on macOS / Windows) | `clipboard` crate variants that link `libxcb` / GTK |
-| Desktop notifications | `notify-rust` (pure-Rust D-Bus on Linux/BSD; native APIs on macOS / Windows) | `libnotify-sys` |
+| Desktop notifications | `notify-rust` on Linux / BSD (pure-Rust D-Bus) and Windows; `osascript` (`display notification`) on macOS | `libnotify-sys`; `notify-rust` on macOS (compiles Objective-C) |
 | File / save / open dialogs | `rfd` configured with the pure-Rust XDG portal backend on Linux | GTK-based `rfd` backend, `tinyfiledialogs-sys` |
-| Theme detection | `dark-light` (pure Rust) | system polling that links GUI C libs |
-| Secrets storage | `secret-service` (Linux/BSD freedesktop Secret Service via D-Bus), `security-framework` (Apple), `windows`/`windows-sys` (Windows) | `libsecret`, `libgnome-keyring`, `kwallet`, `keytar` |
+| Theme detection | Linux / BSD: the freedesktop settings portal (`org.freedesktop.appearance` `color-scheme`) read through `zbus` 6.9 or newer; Windows: the registry through `windows-sys`; macOS: `defaults read -g AppleInterfaceStyle` | `dark-light`, `mundy` (both pull `zbus` 5, RUSTSEC-2026-0724), system polling that links GUI C libs |
+| Secrets storage | `secret-service` 6 or newer (Linux/BSD freedesktop Secret Service via D-Bus, on `zbus` 6.9 or newer), `security-framework` (Apple), `windows`/`windows-sys` (Windows) | `libsecret`, `libgnome-keyring`, `kwallet`, `keytar` |
 | Local SQL | accept `rusqlite` with the `bundled` feature (statically vendors SQLite C, IDEA.md exception); evaluate `limbo` once stable for a fully Rust SQLite-compatible engine | `libsqlite3-sys` linking system SQLite |
 | Remote SQL | `libsql` (Turso) client, `sqlx` with a pure-Rust driver | drivers pulling C client libraries |
 | Networking primitives | `tokio` / `async-std` / std `net` types | — |
@@ -7218,6 +7236,22 @@ make release
 
 **Operator-side install (the fourth exception).** `--service --install` (PART 4) and the packages and installers (PART 22) place the binary at the service path (`/usr/local/bin/{project_name}`) on the machine that will run it. That is the operator's action on their own system: AI sessions and development workflows never run it on the development machine, and the rules above stay in force there.
 
+## GUI Build Separation
+
+**A GUI loads the platform's graphics libraries at run time, which a static binary cannot do on Linux, so the GUI is compiled out of every default build.** This is the one exception to "Single Static Binary".
+
+| Artifact | Contents |
+|----------|----------|
+| `{project_name}-{os}-{arch}` | Built without the `gui` cargo feature: static, CLI and TUI; a forced GUI mode reports `gui_unavailable` and never degrades |
+| `{project_name}-gui-{os}-{arch}` | The same program with the GUI, built with `--features gui` for Linux (`{arch}-unknown-linux-gnu` through `cargo zigbuild`, dynamically linked), macOS and Windows only, never BSD |
+
+- Every release job and every release target of the Makefile that builds the default artifact also builds the GUI artifact when GUI code exists, and uploads it beside the default one with the same checksums
+- A project whose IDEA.md declares the GUI as its only surface ships the GUI artifact as its deliverable
+- Linux: a crate that would link a system library at build time is used in its run-time loading mode (for Slint's `fontique`, the `fontconfig-dlopen` feature); nothing is linked at build time
+- Windows: `x86_64-pc-windows-gnu` GUI builds use `cargo build` (the MinGW linker has the DirectX libraries), `aarch64-pc-windows-gnullvm` uses `cargo zigbuild` (the toolchain image provides them)
+- GUI packaging (MSI, DMG, AppImage, deb, rpm) wraps the GUI artifact
+- An update never replaces one artifact with the other
+
 ## Release Artifacts
 
 - Primary binary follows the naming schema `{project_name}-{platform}-{arch}{.ext}` defined above — single statically linked file, `-musl`/vendor/ABI tokens stripped
@@ -7227,7 +7261,7 @@ make release
 - Include two aggregate checksum manifests covering every release asset — `sha256.txt` (SHA-256) and `sha512.txt` (SHA-512), standard `{hash}  {filename}` format — uploaded as release assets, never per-artifact sidecar files; computed LAST, after `version.txt`/source-archive/SBOM are added to the binaries directory, over the full and identical file list (`FILES="$(ls)"` captured once, reused for both manifests) so the two manifests always cover the same asset set and never hash each other
 - Include release notes that describe actual changes
 - Include an SBOM (always — generated via `cargo-cyclonedx`; see PART 24 for the invocation). Include provenance/attestation via `actions/attest-build-provenance` when the release platform supports it; always set `provenance: false` on `docker/build-push-action` steps
-- If GUI packaging exists (MSI, DMG, AppImage, deb, rpm, etc.), the package wraps the same single static binary plus desktop integration metadata; package metadata lives in `packaging/`
+- If GUI packaging exists (MSI, DMG, AppImage, deb, rpm, etc.), the package wraps the GUI artifact ("GUI Build Separation"), or the static binary for a package without a GUI, plus desktop integration metadata; package metadata lives in `packaging/`
 
 ### Server Binaries (Always)
 
@@ -7437,6 +7471,7 @@ docker/
 - Cross-compile linker: `mingw-w64-gcc` (Windows GNU), `zig` (cargo-zigbuild), `binaryen` (WASM optimisation)
 - `perf` — Linux performance counters, required by `flamegraph`/`samply` for profiling
 - Cross-compile targets: musl Linux (x86_64, aarch64, i686, armv7, riscv64), glibc Linux (x86_64, aarch64, i686, armv7, arm, riscv64, ppc64le, s390x), Windows GNU (x86_64, i686, aarch64), macOS (x86_64, aarch64), FreeBSD, WebAssembly (wasm32-unknown-unknown, wasip1, wasip2, emscripten), embedded ARM/RISC-V, Android (aarch64)
+- macOS targets link against the image's hand-written stub frameworks at `SDKROOT` (`AppKit`, `ApplicationServices`, `Carbon`, `CoreFoundation`, `CoreGraphics`, `CoreText`, `CoreVideo`, `Foundation`, `IOKit`, `Metal`, `OpenDirectory`, `OpenGL`, `QuartzCore`, `Security`, `SystemConfiguration`, `libobjc`). No Apple SDK is downloaded, copied or needed. A stub lists only the symbols the allowed crates link: a missing framework or symbol is added to the toolchain image, never to the project. A crate that compiles Objective-C cannot build, because there are no Apple headers
 - `cargo-audit`, `cargo-deny`, `cargo-tarpaulin`, `cargo-llvm-cov`, `grcov` — security and coverage
 - `cargo-nextest`, `cargo-make`, `just` — testing and task runners
 - `cargo-zigbuild`, `cross`, `cargo-ndk` — cross-compilation runners
@@ -10480,6 +10515,24 @@ Restore accepts only an active primary token (an owner's `own_` primary, or `ser
 | Per-user records | Every project table that holds a system user's records carries `username TEXT NOT NULL REFERENCES system_users(username) ON DELETE CASCADE` and an index on it (the database connection enforces foreign keys). The rule is mechanical: `data export --user` and `data delete --user` find those tables from the schema's foreign keys, so no table is ever listed, in IDEA.md or anywhere else. The one exception is a table that must be kept for a legal or contractual reason: IDEA.md declares it (name and reason), it carries `username` without the foreign key, and `data delete` replaces the value with the anonymized id |
 | Relation to accounts | There is no application-level account system in HYBRID (PART 2) — system user accounts ARE the accounts, and `sys_` tokens are the only per-user credential. In System Service Mode the shared listener resolves every request's `sys_` token to its system user before touching any socket (PART 4 → "System Service Mode") |
 
+The table (created at every start, "Feature-Gated Tables"):
+
+```sql
+CREATE TABLE IF NOT EXISTS system_users (
+    -- the OS account name; per-user records reference it
+    username     TEXT PRIMARY KEY,
+    -- the numeric UID, or the SID on Windows
+    uid          TEXT NOT NULL,
+    -- SHA-256 of the sys_ token; NULL once the token is revoked
+    token_hash   TEXT UNIQUE,
+    created_at   INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+    rotated_at   INTEGER,
+    last_used_at INTEGER,
+    -- active or disabled
+    status       TEXT NOT NULL DEFAULT 'active'
+);
+```
+
 **Config Priority :**
 
 ```
@@ -11770,7 +11823,7 @@ pub async fn request_id_middleware(mut req: Request, next: Next) -> Response {
 
 Everything a user can do with their instances (list, switch, create, close, and the project's own actions) works in all three and in the web UI. A command that needs a running instance which does not exist exits `69` with the reason on stderr.
 
-Per-user interface preferences live in `cli.yml` in that user's config directory (0600), created on first use with the defaults below. It never holds a server address or a token. An administrator can set defaults for all users in the read-only global file ("Server and CLI Directories").
+Per-user interface preferences live in `cli.yml` in that user's config directory (0600), created on first use with every setting commented out beside its default, so an untouched file sets nothing and the global file's values apply; only what the user changes is an active key. It never holds a server address or a token. An administrator can set defaults for all users in the read-only global file ("Server and CLI Directories").
 
 ### Modes
 
@@ -12221,7 +12274,7 @@ if env.is_auto_detect_display_mode_gui() {
 ```rust
 // src/ui/gui/mod.rs
 // GUI is conditionally compiled
-// Build with: cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-musl --features gui
+// Build with: cargo --config .cargo/release-paths.toml build --release --target x86_64-unknown-linux-gnu --features gui
 
 pub fn is_gui_available() -> bool {
     let env = display::detect_display_env();
@@ -13202,7 +13255,7 @@ Example commands (project-dependent):
 - Version and help are FLAGS (`--version`/`-v`, `--help`/`-h`), NOT commands
 - No `config` command - edit `cli.yml` directly
 - No `tui` command - TUI launches automatically when no arguments provided
-- Config file (`cli.yml`) is auto-created on first run with sane defaults
+- Config file (`cli.yml`) is auto-created on first run with every setting commented out, so built-in and global defaults stay in effect
 
 ### Output Formats
 
@@ -14528,7 +14581,7 @@ pub async fn warm_cache(cache: &redis::Client, db: &sqlx::SqlitePool) -> anyhow:
 | Schema changes | Idempotent `ALTER TABLE` on startup |
 | No migrations table | Keep it simple |
 
-See **Database Schema for Configuration** section in PART 5 for full table definitions.
+Table names and their stores are listed in **Full Database Schema Summary** (PART 5); each table is defined in the PART that owns it.
 
 ### Feature-Gated Tables
 
@@ -14536,7 +14589,7 @@ See **Database Schema for Configuration** section in PART 5 for full table defin
 
 | Table group | Created when | Defined in |
 |-------------|--------------|------------|
-| Core: settings/config, cache, `rate_limits`, `audit_log`, `app_secrets`, `learned_origins`, `system_users` | Always | PART 5, PART 8 → "Per-System-User Tokens" |
+| Core: `rate_limits`, `audit_log`, `app_secrets`, `learned_origins`, `system_users` | Always | PART 8 |
 | Admin panel tables (admin sessions, panel state) | Project implements the admin panel | PART 28 |
 
 **Rule:** each optional PART defines its own `CREATE TABLE IF NOT EXISTS` statements. `ensure_schema` includes those statements in `CREATE_STATEMENTS` only when IDEA.md declares the feature (the project implements it). A feature the project does not implement MUST leave zero tables behind — never pre-create tables "just in case".
@@ -15425,6 +15478,7 @@ See PART 21 → UPDATE COMMAND for the update mechanism itself.
 - Renovate only updates the SHA; the **runtime-still-supported** verification (e.g., node24 vs deprecated runtimes) remains a manual check on every SHA bump (PART 24 → "Third-party Action Pinning")
 - Security advisories are blockers until triaged
 - Run `cargo audit` (and `cargo deny check advisories`) as part of CI to catch known vulnerabilities
+- **Reviewed advisory exception:** an advisory with no fixed release reachable through a crate this document requires is listed in `deny.toml` `[advisories] ignore` and `.cargo/audit.toml` with its ID, the reason, the crate that pulls it in and a review date at most 180 days ahead; an expired date fails the gate. Known case: RUSTSEC-2026-0724 through `accesskit_unix` (`zbus` 5, no AccessKit release on `zbus` 6 yet: upstream issue 927) is listed only while `cargo tree -i zbus@5` shows no other path to it
 
 ### Telemetry Rule
 
@@ -18340,7 +18394,7 @@ pub fn tracking_noscript(cfg: &TrackingConfig) -> String {
 <!-- In base template <head> section -->
 {{ trackingScript }}
 
-<!-- In <body>, after the toast region and the dialogs and before the one closing <script> (the simple provider's <noscript> pixel is invalid in <head>; it is not focusable, so the two skip links stay first; "Body and Page-Chrome Conformance" rule 1) -->
+<!-- In <body>, after the toast region and the dialogs and before the closing scripts (the simple provider's <noscript> pixel is invalid in <head>; it is not focusable, so the two skip links stay first; "Body and Page-Chrome Conformance" rule 1) -->
 {{ tracking_noscript|safe }}
 ```
 
@@ -19566,7 +19620,7 @@ pub struct StatsInfo {
 
 **Refresh contract (accessible, and the one definition of the countdown).** WCAG 2.2.1 and 2.2.2 fail a timed refresh the visitor cannot stop, so the page NEVER uses `<meta http-equiv="refresh">`.
 - **Always (no JavaScript):** a plain `Refresh` link to the same URL, beside the `Last checked` line. That is the working baseline.
-- **With JavaScript (an `app.js` enhancement, never required):** the page refreshes in place every 30 seconds and shows the `p.auto-refresh` line (`Auto-refreshing in {n}s`) with a `Pause` button (`aria-pressed`, label switching to `Resume`); a paused or reduced-motion visitor (`prefers-reduced-motion: reduce`) starts paused, and the countdown text is not a live region (it is not announced every second).
+- **With JavaScript (an `app.js` enhancement, never required; the one page-specific feature that lives in `app.js`, and the one timed refresh that is allowed):** the page refreshes in place every 30 seconds and shows the `p.auto-refresh` line (`Auto-refreshing in {n}s`) with a `Pause` button (`aria-pressed`, label switching to `Resume`); a paused or reduced-motion visitor (`prefers-reduced-motion: reduce`) starts paused, and the countdown text is not a live region (it is not announced every second).
 - **Without JavaScript** the `p.auto-refresh` line is not rendered, so the conformance assertion for the line applies only to the JavaScript run of the test.
 
 #### JSON (Accept: application/json)
@@ -29305,8 +29359,8 @@ pub fn terminal_palette_light() -> TerminalPalette {
 
 **Native GUI does NOT consume the literal hex palette above either** —
 native widget theming should follow the OS, not a custom app palette.
-`src/ui/gui/theme.rs` only detects light/dark (via the `dark-light`
-crate — see System Theme Detection below) and lets the native toolkit
+`src/ui/gui/theme.rs` only detects light/dark (see System Theme
+Detection below) and lets the native toolkit
 apply its own light/dark widget theme; it does not paint individual
 widgets with the hex values from `dark_palette()`/`light_palette()`.
 
@@ -31170,7 +31224,7 @@ These rules tighten the document skeleton of the public pages. The admin tree ke
 
 | No. | Rule |
 |-----|------|
-| 1 | **`<body>` children, in this order, and nothing else:** (1) the two skip links; (2) the site-wide announcement banner, when rendered, then `.banner-dock` (always rendered; the consent banner and the update banner live in it, "Banner dock"); (3) the `nav-checkbox`, when a drawer exists; (4) `<header class="site-header">`; (5) ONE `<main id="main-content" class="site-main">`; (6) ONE `<footer class="site-footer">`; (7) `.nav-panel` and `.nav-overlay`, when a drawer exists, as later siblings of `<main>`, AFTER the footer and never between `<main>` and the footer (the general-sibling combinator `~` from the `nav-checkbox` reaches them; "Drawer containment"); (8) the toast region, every `<dialog>` and, when the tracking provider has one, its `<noscript>` pixel; (9) ONE `<script>` element, the last. No wrapper `<div>` around header, main and footer: the sibling selectors of the drawer and the flex column of rule 3 need them to be direct children of `<body>` |
+| 1 | **`<body>` children, in this order, and nothing else:** (1) the two skip links; (2) the site-wide announcement banner, when rendered, then `.banner-dock` (always rendered; the consent banner and the update banner live in it, "Banner dock"); (3) the `nav-checkbox`, when a drawer exists; (4) `<header class="site-header">`; (5) ONE `<main id="main-content" class="site-main">`; (6) ONE `<footer class="site-footer">`; (7) `.nav-panel` and `.nav-overlay`, when a drawer exists, as later siblings of `<main>`, AFTER the footer and never between `<main>` and the footer (the general-sibling combinator `~` from the `nav-checkbox` reaches them; "Drawer containment"); (8) the toast region, every `<dialog>` and, when the tracking provider has one, its `<noscript>` pixel; (9) the `<script>` elements, last: `app.js`, then one for each scoped file the page requests ("Scoped JavaScript files"), and no other. No wrapper `<div>` around header, main and footer: the sibling selectors of the drawer and the flex column of rule 3 need them to be direct children of `<body>` |
 | 2 | **`<body>` attributes:** `class` only, holding at most one page hook (`page-{name}`, no rule of its own). Page data never sits in a `body` attribute (no `data-json`, no `data-widget`, no toast durations): configuration that `app.js` or a scoped file needs sits on the element it configures (the toast region), and data the visitor sees is rendered as content |
 | 3 | **`<body>` layout:** `body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }`, `.site-main { flex: 1 0 auto; }` (the class every `<main id="main-content">` carries: never by element name, rule 14 of the header table, and never by ID, which the CSS lint forbids; the `id` exists only as the skip-link target) and the footer follows the content without a spacer element. At a 320 px viewport, with the drawer closed, the document is never wider than the viewport on any page (`scrollWidth <= clientWidth`): a wider page is a defect found by the test, not tuned away with `overflow-x: hidden` on `body` |
 | 4 | **Headings and brand:** the brand is a link, never a heading. The first heading is the one `<h1 class="page-title">`; the `<h1>`, the brand text and the first card `<h2>` never repeat the same word or phrase (a home page whose brand, `<h1>` and first card are all "Search" is a defect): the `<h1>` names the page and each `<h2>` names what its card does |
@@ -36482,7 +36536,7 @@ docker run --rm \
 
 ## Directory Naming
 
-**Plural** — all directories use plural names (`handlers/`, `models/`, `routes/`, `utils/`). Rust module directories follow the same rule — `src/handlers/mod.rs` not `src/handler/mod.rs`. Tooling dirs are also plural (`scripts/`, `tests/`, `completions/`).
+**Plural** — all directories use plural names (`handlers/`, `models/`, `routes/`, `utils/`). Rust module directories follow the same rule — `src/handlers/mod.rs` not `src/handler/mod.rs`. Tooling dirs are also plural (`scripts/`, `tests/`, `completions/`). Fixed exceptions, as in the layouts: a directory named for one subsystem or surface keeps its singular name (`app/`, `cli/`, `client/`, `config/`, `gui/`, `platform/`, `server/`, `tui/`, `ui/`, `vendor/` and the like); a directory that holds many items of one kind is plural.
 
 ---
 
@@ -43249,11 +43303,18 @@ The lists are in "Licensing Policy"; this section covers the tooling that enforc
 ```toml
 # deny.toml
 [licenses]
-exceptions = [{ crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] }]
+exceptions = [
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+  # font data embedded by the GUI
+  { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+]
 
 # about.toml
 [webpki-roots]
 accepted = ["CDLA-Permissive-2.0"]
+
+[epaint_default_fonts]
+accepted = ["OFL-1.1", "Ubuntu-font-1.0"]
 ```
 
 ### IDEA.md Exception Path
@@ -46247,7 +46308,7 @@ On first run, a one-time setup token is generated and displayed once only to an 
 
 **Setup authorization.** The initial no-JavaScript form POSTs the entered token as `setup_token` to `/server/{admin_path}/setup`; the handler validates it and renders the first wizard page with `200` at that same URL, so no redirect or token handoff is needed. Every later server-rendered form includes the token in a hidden `setup_token` field and a CSRF field; each web handler checks the setup token on every call before invoking the same service function as its API counterpart. Native setup API requests, including `GET /api/{api_version}/server/{admin_path}/setup` and `POST /api/{api_version}/server/{admin_path}/setup/verify`, use only `Authorization: Bearer <setup-token>`; the token is never placed in a JSON body, cookie, server-side session, query parameter or browser storage. JavaScript is optional and, when used, sends the same Bearer header. There is no separate setup session.
 
-**The setup page works without JavaScript and calls ONLY the routes listed for it.** Each step is a plain server-rendered, CSRF-protected form that posts to a web route which calls the same service functions, token check and validation as the API step route of the same name, in the same order; JavaScript only enhances it. When it runs, its JavaScript verifies the token with `POST /api/{api_version}/server/{admin_path}/setup/verify`, sending `Authorization: Bearer <setup-token>`, and uses no other path: a `404` on a route such as `/server/admin/verify-token` means the page and the router disagree on the route or on `{admin_path}`. A test loads the setup page and asserts that every request target it makes exists in the router.
+**The setup page works without JavaScript and calls ONLY the routes listed for it.** Each step is a plain server-rendered form, CSRF-protected except the token entry form (it carries only `setup_token`: the token is the credential and no cookie exists yet), that posts to a web route which calls the same service functions, token check and validation as the API step route of the same name, in the same order; JavaScript only enhances it. When it runs, its JavaScript verifies the token with `POST /api/{api_version}/server/{admin_path}/setup/verify`, sending `Authorization: Bearer <setup-token>`, and uses no other path: a `404` on a route such as `/server/admin/verify-token` means the page and the router disagree on the route or on `{admin_path}`. A test loads the setup page and asserts that every request target it makes exists in the router.
 
 **Setup Wizard Steps (`/server/{admin_path}/setup`):**
 
@@ -47947,7 +48008,7 @@ All gates run inside the project Docker image — never on the host.
 A compliant Rust project following this specification:
 - is driven by `IDEA.md` project variables while `AI.md` stays read-only
 - preserves the governance/documentation discipline of this specification
-- ships one statically linked binary per target that is simultaneously the full server (web frontend, REST API, GraphQL API) and the CLI, TUI and GUI — never described as merely an "API server"
+- ships one statically linked binary per target that is simultaneously the full server (web frontend, REST API, GraphQL API) and the CLI and TUI, with the GUI as the separate `gui` artifact — never described as merely an "API server"
 - ships the optional server admin panel (PART 28) only when IDEA.md declares it, and is complete when it does
 - registers every running instance on the per-user socket registry and offers web instance switching scoped to the authenticated system user (PARTs 2, 4, 8, 15)
 - in system service mode, serves every system user from a single root-started listener (single/dual port) that routes to per-user instances through per-user relays — never per-user port binds (PART 4 → "System Service Mode")
