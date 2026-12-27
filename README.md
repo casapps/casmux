@@ -1,80 +1,101 @@
 # casmux
 
-[![CI](https://github.com/casapps/casmux/actions/workflows/ci.yml/badge.svg)](https://github.com/casapps/casmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/casapps/casmux)](https://github.com/casapps/casmux/releases)
-[![License](https://img.shields.io/github/license/casapps/casmux)](LICENSE.md)
+[![License](https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0--or--later%20binaries-blue.svg)](LICENSE.md)
+[![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/casapps/casmux/tree/main/docs)
 
 ## About
 
-casmux is an early-stage Rust terminal multiplexer project for persistent
-sessions, built-in multiplexer conveniences, and local coding-agent workflows.
-The intended product combines session, window, and pane management with
-GUI, TUI, and CLI surfaces.
-
-> **Status:** casmux is not released. The current implementation is an initial
-> application scaffold; session persistence exists, while terminal process
-> management, client/server IPC, and the full multiplexer feature set remain
-> unfinished. See `TODO.AI.md` for the implementation backlog.
+casmux is an unreleased Rust terminal multiplexer project. Its intended product
+combines persistent user-level sockets, workspaces and panes with GUI, TUI,
+CLI and browser surfaces. The current application is still an early scaffold;
+the complete terminal-session and server workflows described in [IDEA.md](IDEA.md)
+are not implemented yet.
 
 ## Features
 
-- Initial Rust application scaffold with GUI, TUI, and CLI entry points
-- Per-user configuration and session metadata storage
-- Built-in shell completion generation and initialization commands
-- Docker based development, test, and runtime image scaffolding
+- CLI commands for listing, creating, renaming and removing saved session
+  metadata
+- Per-user configuration and data paths
+- CLI completion generation for Bash, Zsh, Fish and PowerShell
+- GUI, TUI and server code scaffolding; these surfaces are not yet complete
 
-See `IDEA.md` for the full feature and design specification.
+See the [documentation](docs/index.md) for the current behavior and limitations.
 
-## Build the scaffold
+## Installation
 
-There is no release or installer yet. Build the current scaffold from the
-repository root with the Docker-based development workflow below.
+casmux has no published release or installer yet. Build it from a checkout with
+the Docker-based workflow in [Development](#development). The build output is
+placed under the project-scoped temporary directory described by the Makefile.
 
 ## Usage
 
-The current command set is limited to `list`, `new`, `rename`, `kill`,
-`config-path`, `default-config`, `about`, and `licenses`. `new` records session
-metadata; it does not yet launch a terminal process. Run `casmux --help` for
-the available command and flag reference after building the application.
+The available subcommands are `list`, `new`, `rename`, `kill`, `config-path`,
+`default-config`, `about` and `licenses`. `new` stores session metadata and
+does not launch a shell or terminal process. With no subcommand, casmux shows
+its current CLI scaffold. Run `casmux --help` in the toolchain container for
+the generated argument reference.
+
+```text
+casmux list
+casmux new NAME [--cwd DIRECTORY]
+casmux rename OLD_NAME NEW_NAME
+casmux kill NAME
+casmux config-path
+casmux default-config
+casmux about
+casmux licenses
+casmux --shell completions [bash|zsh|fish|powershell]
+casmux --shell init [bash|zsh|fish|powershell]
+```
+
+Session names must contain 1–64 bytes and use letters, digits, `.`, `_` or `-`.
+The `new` command records the selected working directory and a shell command in
+the session snapshot; it does not execute that command.
 
 ## GUI/TUI/CLI mode behavior
 
-Mode is auto-detected at launch. Set `display.mode` in `cli.yml` to `auto`,
-`gui` or `tui` to choose the default native interface; command invocations use
-the CLI.
-
-The scaffold includes GUI dependencies configured for X11 and Wayland. The
-complete desktop interaction model and backend smoke tests are unfinished.
+The default interface mode is `auto`. The current mode detector selects the
+configured GUI or TUI mode, but the default `auto` path uses the CLI scaffold.
+The GUI and TUI surfaces are incomplete. Linux and BSD GUI work must support
+both X11 and Wayland; neither backend is documented as production-ready yet.
 
 ## Configuration
 
-casmux works with its built-in defaults. On first launch it creates the
-per-user `cli.yml` with its defaults commented out. Set `display.mode` to
-`auto`, `gui` or `tui` to choose the default native interface. Display and TUI
-settings resolve from built-in defaults, the optional read-only system file,
-then the user's file. On Linux, the system file is
-`/etc/casapps/cli/casmux.yml`; the embedded user-file template is in
-`assets/default-cli.yml`.
+The app reads `cli.yml` from the per-user configuration directory and can also
+read a system configuration file. The user file is created from the embedded
+defaults when absent. Current settings cover `display.mode` and basic TUI
+appearance (`enabled`, `mouse`, `unicode` and `theme`). The embedded template
+also includes output and logging defaults that are not all wired into runtime
+behavior. See [Configuration](docs/configuration.md) for path and setting
+details.
 
 ## Development
 
-All builds and tooling run inside Docker — there is no supported host-cargo
-workflow.
+All Rust tooling runs in the Docker toolchain through the repository Makefile;
+there is no supported host-Cargo workflow. From the repository root:
 
 ```bash
 make build
+```
+
+See the [development guide](docs/development.md) and [Docker notes](docker/README.md)
+for the toolchain and output locations.
+
+## Testing
+
+The project test and lint targets use the configured Docker toolchain:
+
+```bash
 make test
 make lint
 ```
 
-See `docker/README.md` for image details and `AI.md` → PART 5 for the toolchain
-and packaging requirements.
+GUI backend verification requires separate X11 and Wayland display forwarding.
+The current GUI scaffold has not completed those checks.
 
 ## License
 
-MIT — see [LICENSE.md](LICENSE.md) for the full license text and third-party
-attributions.
-
-## Author
-
-🤖 casjay: [GitHub](https://github.com/casjay) 🤖
+Source is MIT licensed and distributed binaries are intended to use
+GPL-3.0-or-later. See [LICENSE.md](LICENSE.md) for the license text and bundled
+asset notices.

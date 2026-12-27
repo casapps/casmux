@@ -63,8 +63,9 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 - [ ] Bring README, help output, shell completions, configuration docs, API
   docs, security docs, and all other user-facing documentation into sync with
   implemented behavior.
-- [ ] Revisit `ttf-parser` 0.25.1 when a maintained compatible release or
-  replacement is available; the recorded `cargo audit` finding has no fixed
-  upgrade.
+- [ ] Revisit the `cargo audit` unmaintained dependency warnings for
+  `basic-toml` 0.1.10 (RUSTSEC-2026-0374), `ttf-parser` 0.25.1
+  (RUSTSEC-2026-0192), and `unsafe-libyaml` 0.2.11 (RUSTSEC-2024-0449).
+  No fixed upgrade is currently available for these warnings.
 - [ ] Remove generated build and temporary artifacts from the project tree and
   verify all remaining AI.md checklist items against the current file.
