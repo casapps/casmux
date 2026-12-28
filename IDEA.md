@@ -273,6 +273,9 @@ internal_org: casapps
   included MIT notices; `NotoEmoji-Regular.ttf` uses OFL-1.1 and
   `Ubuntu-Light.ttf` uses Ubuntu-font-1.0. Preserve the package's font notices
   and include their full text in `LICENSE.md` through dependency attribution.
+- `webpki-roots` supplies embedded root-certificate data under
+  `CDLA-Permissive-2.0`. Keep the crate-scoped license-tool exceptions and
+  include the agreement text in `LICENSE.md` through dependency attribution.
 
 ### API routes
 
@@ -298,13 +301,14 @@ internal_org: casapps
 
 | Name | Block and elements | Variants and states |
 |---|---|---|
-| Browser terminal | Terminal grid, socket/workspace/pane switcher, connection state | Connected, reconnecting, disconnected, attached |
+| Browser terminal | Terminal grid, terminal input and output, instance/workspace/pane controls, connection state (`static/js/components/browser-terminal.js`) | Connected, reconnecting, disconnected, attached |
 
 ### JavaScript features
 
 | File | Page or component | User action | Why HTML and CSS cannot do it |
 |---|---|---|---|
-| `static/js/pages/home.js` | Browser terminal | Render terminal output, send terminal input, resize, and switch focus over `/ws` | Interactive terminal I/O requires a persistent WebSocket connection and keyboard handling |
+| `static/js/components/browser-terminal.js` | Browser terminal | Render terminal output, send terminal input, resize, and operate instance/workspace/pane controls | Interactive terminal I/O requires keyboard handling; resource controls require authenticated JSON-RPC requests |
+| `static/js/pages/home.js` | Homepage | Connect to `/ws`, exchange JSON-RPC messages, and reconnect when the connection closes | HTML and CSS cannot maintain a WebSocket session or process server-pushed terminal bytes |
 | `static/js/pages/health.js` | Health page | Receive health update events, reload on a server-pushed change, and pause or resume the live refresh countdown | HTML and CSS cannot consume an EventSource stream or react to its server-pushed events |
 | `static/js/docs-swagger.js` | Swagger UI page | Mount the interactive Swagger UI from the local OpenAPI document | HTML and CSS cannot render and operate an interactive OpenAPI explorer |
 | `static/js/docs-graphql.js` | GraphiQL page | Mount the interactive GraphiQL editor and send queries to the versioned GraphQL endpoint | HTML and CSS cannot render and operate an interactive GraphQL editor |

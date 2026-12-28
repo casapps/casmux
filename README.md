@@ -1,24 +1,28 @@
 # casmux
 
+[![CI](https://github.com/casapps/casmux/actions/workflows/ci.yml/badge.svg)](https://github.com/casapps/casmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/casapps/casmux)](https://github.com/casapps/casmux/releases)
 [![License](https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0--or--later%20binaries-blue.svg)](LICENSE.md)
 [![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/casapps/casmux/tree/main/docs)
 
 ## About
 
-casmux is an unreleased Rust terminal multiplexer project. Its intended product
-combines persistent user-level sockets, workspaces and panes with GUI, TUI,
-CLI and browser surfaces. The current application is still an early scaffold;
-the complete terminal-session and server workflows described in [IDEA.md](IDEA.md)
-are not implemented yet.
+casmux is an unreleased Rust terminal multiplexer project. The current build
+provides named per-user PTY instances over local sockets, persisted instance
+metadata, a CLI socket manager, and early TUI and GUI socket managers. Its
+planned workspace, pane, terminal UI and authenticated web-server workflows
+remain incomplete; see [TODO.AI.md](TODO.AI.md) for the implementation backlog.
 
 ## Features
 
-- CLI commands for listing, creating, renaming and removing saved session
-  metadata
+- CLI commands for listing, creating and closing named PTY instances
+- A bounded local IPC protocol and per-user socket registry
 - Per-user configuration and data paths
 - CLI completion generation for Bash, Zsh, Fish and PowerShell
-- GUI, TUI and server code scaffolding; these surfaces are not yet complete
+- Early TUI and GUI socket-management surfaces
+- A per-user HTTP server with an implemented public page subset
+- Embedded server templates and assets; authenticated instance switching and
+  browser terminal behavior remain incomplete
 
 See the [documentation](docs/index.md) for the current behavior and limitations.
 
@@ -31,33 +35,51 @@ placed under the project-scoped temporary directory described by the Makefile.
 ## Usage
 
 The available subcommands are `list`, `new`, `rename`, `kill`, `config-path`,
-`default-config`, `about` and `licenses`. `new` stores session metadata and
-does not launch a shell or terminal process. With no subcommand, casmux shows
-its current CLI scaffold. Run `casmux --help` in the toolchain container for
-the generated argument reference.
+`default-config`, `about`, `licenses`, `batch` and `repo`. `new` launches a named PTY-backed
+instance running the selected command (or the current shell); `batch` starts
+one pane per immediate child directory in a workspace; `repo` opens the current
+repository using its push destination owner and name; `list` shows
+registry status and `kill` closes a named instance. `rename` is not implemented
+for live instances. The default invocation accepts `--socket`, `--workspace`,
+`--pane`, and `--dir`, followed by an optional command. It selects an existing
+workspace or pane without changing its command or directory, or creates a
+missing target using the supplied command and directory. The socket defaults
+to `Default`; the directory defaults to the current directory and the command
+defaults to `$SHELL` (or `sh` when unset). With no target flags, casmux selects
+a native interface or headless server mode according to its display and
+terminal environment. `casmux --server user` starts the current per-user HTTP
+server; authenticated terminal workflows are still incomplete. Run
+`casmux --help` for the generated argument reference.
 
 ```text
 casmux list
 casmux new NAME [--cwd DIRECTORY]
+casmux [--socket NAME] batch WORKSPACE PARENT_DIRECTORY -- COMMAND ...
+casmux [--socket NAME] repo
 casmux rename OLD_NAME NEW_NAME
 casmux kill NAME
 casmux config-path
 casmux default-config
 casmux about
 casmux licenses
+casmux --socket work --workspace review --pane shell --dir /work/project -- bash
 casmux --shell completions [bash|zsh|fish|powershell]
 casmux --shell init [bash|zsh|fish|powershell]
 ```
 
-Session names must contain 1–64 bytes and use letters, digits, `.`, `_` or `-`.
-The `new` command records the selected working directory and a shell command in
-the session snapshot; it does not execute that command.
+Instance names must contain 1–64 bytes and use letters, digits, `.`, `_` or `-`.
+The `new` command starts the command immediately and records the selected
+working directory in per-user instance state. `batch` ignores files and
+selects existing workspace and pane names without replacing their command or
+working directory.
 
 ## GUI/TUI/CLI mode behavior
 
-The default interface mode is `auto`. The current mode detector selects the
-configured GUI or TUI mode, but the default `auto` path uses the CLI scaffold.
-The GUI and TUI surfaces are incomplete. Linux and BSD GUI work must support
+The default interface mode is `auto`. Interactive use selects the configured
+GUI or TUI mode and otherwise chooses based on display and terminal
+availability. Headless use starts the current per-user server listener. GUI
+and TUI socket-management surfaces do not yet provide the complete
+workspace and pane workflows in IDEA.md. Linux and BSD GUI work must support
 both X11 and Wayland; neither backend is documented as production-ready yet.
 
 ## Configuration
@@ -84,7 +106,7 @@ for the toolchain and output locations.
 
 ## Testing
 
-The test target runs formatting, Clippy, dependency checks, coverage tests, and
+The test target runs formatting, Clippy, dependency checks, coverage tests, Rust API docs, and
 binary checks in the configured Docker toolchain:
 
 ```bash

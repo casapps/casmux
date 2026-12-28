@@ -7,10 +7,11 @@ keeps terminal and coding-agent data local; see the product requirements in
 
 ## Declared server protocols
 
-The source declares browser WebSocket `/ws`, MCP routes `/mcp` and
-`/api/mcp`, Swagger and GraphQL route identifiers, and well-known paths for
-security reporting and `llms.txt`. The CLI does not start the server router,
-and these paths are not available as supported integrations today.
+The user-mode server registers browser WebSocket `/ws`, MCP routes `/mcp` and
+`/api/mcp`, Swagger and GraphQL routes, and well-known paths for security
+reporting and `llms.txt`. The public page subset works, while authenticated
+browser access, terminal attachment, MCP, Swagger and GraphQL remain
+incomplete.
 
 ## Platform integrations
 

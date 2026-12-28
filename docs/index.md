@@ -1,9 +1,10 @@
 # casmux documentation
 
-casmux is an unreleased terminal multiplexer project. The current application
-is an early scaffold, and many of the GUI, TUI, server and terminal-session
-features described in [IDEA.md](https://github.com/casapps/casmux/blob/main/IDEA.md)
-are still unfinished.
+casmux is an unreleased Rust terminal multiplexer project. The current build
+starts named per-user PTY instances and provides CLI, TUI and GUI socket
+managers. Workspace and pane workflows and the authenticated web server remain
+unfinished; see the current implementation notes below and
+[IDEA.md](https://github.com/casapps/casmux/blob/main/IDEA.md) for product scope.
 
 ## Start here
 
@@ -21,18 +22,22 @@ are still unfinished.
 
 ## Current behavior
 
-The implemented CLI stores session metadata in a per-user data file. It does
-not launch terminal processes. The server router and page templates are in the
-source tree, but the CLI does not start a server and the declared routes are
-not a complete running web application.
+The CLI can list, create and close named local PTY instances. Instance
+discovery metadata lives in a private per-user registry and terminal traffic
+uses each instance's local socket. The GUI and TUI currently manage sockets;
+they do not provide the complete workspace and pane behavior in IDEA.md. The
+The CLI starts a per-user HTTP server with `casmux --server user`. Its router
+serves the implemented public About, Privacy, Consent, Terms, Help, DPO and
+Security Policy pages. The homepage, authenticated instance switcher, browser
+terminal and remaining server routes are not complete yet.
 
 ## Links
 
 - [Source repository](https://github.com/casapps/casmux)
-- API documentation route: `/server/docs/swagger` (declared in source; not
-  currently served by the CLI)
-- GraphiQL route: `/server/docs/graphql` (declared in source; not currently
-  served by the CLI)
+- API documentation route: `/server/docs/swagger` (registered by the server;
+  currently returns a maintenance response)
+- GraphiQL route: `/server/docs/graphql` (registered by the server; currently
+  returns a maintenance response)
 
 ## License
 

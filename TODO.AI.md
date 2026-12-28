@@ -1,7 +1,20 @@
 # Implementation Backlog
 
-The current source is an initial scaffold. None of the product surfaces or
+The current source contains partial implementations, but no product surface or
 runtime behavior is complete against the current AI.md and IDEA.md contracts.
+
+## Dependency Order
+
+1. Finish shared instance, workspace, pane, persistence and IPC contracts before
+   wiring the CLI, TUI, GUI or browser terminal to them.
+2. Finish CLI, TUI and GUI operations against the shared runtime before
+   exposing those operations through authenticated server routes.
+3. Finish server configuration, identity, authorization, middleware and API
+   behavior before calling the web pages or browser terminal operational.
+4. Align release and packaging workflows with the completed app interfaces and
+   supported platform matrix.
+5. Sync user documentation to implemented behavior, then run the complete app,
+   docs, build, lint and CI verification gates.
 
 ## Runtime and local session core
 
@@ -20,10 +33,11 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 
 ## CLI, TUI, GUI, and coding agents
 
-- [ ] Implement AI.md PART 8's CLI flags, commands, output, shell completions,
-  configuration, display detection, responsive TUI/GUI behavior, and docs.
-- [ ] Implement IDEA.md's socket/workspace/pane selection, batch child-directory
-  operation, `casmux repo` shortcut, and existing-target behavior.
+- [ ] Implement AI.md PART 8's remaining CLI commands and output, shell
+  completions, configuration, display detection, responsive TUI/GUI behavior,
+  and docs.
+- [ ] Complete the remaining IDEA.md socket/workspace/pane lifecycle workflows
+  on the shared runtime and expose them across the CLI, TUI, GUI, and web UI.
 - [ ] Build interactive GUI, TUI, and CLI surfaces over the shared session core;
   verify both X11 and Wayland GUI backends.
 - [ ] Add selectable, locally bundled Nerd Font families for app-rendered
@@ -58,8 +72,9 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
   project structure with the current AI.md Parts 1, 3, 6, and 7.
 - [ ] Add the required unit, integration, browser, container, and service tests
   for observable AI.md rules, plus the prescribed coverage and security gates.
-- [ ] Add and verify the GitHub CI/CD workflows, release automation, license
-  checks, dependency updates, secret scanning, and static-binary checks.
+- [ ] Complete and verify equivalent GitHub, GitLab, Gitea, Forgejo, and Jenkins
+  workflows, release automation, license checks, Renovate updates, secret
+  scanning, workflow policy, and static-binary checks.
 - [ ] Bring README, help output, shell completions, configuration docs, API
   docs, security docs, and all other user-facing documentation into sync with
   implemented behavior.

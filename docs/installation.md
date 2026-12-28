@@ -25,9 +25,9 @@ project temporary root, not `./target` or `./binaries`.
 
 ## Docker runtime
 
-The repository contains runtime image scaffolding, but casmux does not yet
-provide a complete server startup command. The image is not a supported way to
-run a terminal multiplexer at this stage.
+The repository contains runtime image scaffolding. The current per-user HTTP
+server can be started from a built binary with `casmux --server user`, but the
+image does not yet provide the complete authenticated terminal application.
 
 ## System service
 

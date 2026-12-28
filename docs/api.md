@@ -1,9 +1,9 @@
 # API reference
 
-The source tree contains an Axum router with public page and API route
-declarations. The current CLI does not start that router, and the backend is
-not a complete web application. These routes are therefore not a supported
-runtime API yet.
+The CLI starts the Axum router with `casmux --server user`. The public backend
+implements a subset of the registered page and API routes; routes without a
+backend implementation return a maintenance response. The authenticated
+instance API and browser terminal are not complete.
 
 ## Declared API routes
 
@@ -13,19 +13,31 @@ preferences, health, reports, Swagger, GraphQL and MCP routes. It also declares
 the convenience aliases `/api/healthz`, `/api/swagger`, `/api/graphql` and
 `/api/mcp`.
 
-The router also declares `POST /mcp` and browser WebSocket `GET /ws`. Their
-presence in source does not mean authentication, persistence or terminal
-attachment is implemented end to end.
+The router also declares `POST /mcp` and browser WebSocket `GET /ws`. These
+routes are registered, but authentication, the instance switcher, persistence
+and browser terminal attachment are not implemented end to end.
+
+## Local instance socket protocol
+
+Local clients use the version 1 JSON-RPC protocol on each user's private
+instance socket. This is separate from the HTTP API. The transport currently
+implements attach, input, resize, detach and close with bounded newline-framed
+messages and per-attachment output notifications. The current workspace and
+pane method schemas are defined in [SPEC.md](https://github.com/casapps/casmux/blob/main/SPEC.md); their multi-pane PTY
+implementation is in progress. Socket registry discovery is local metadata and
+does not carry terminal traffic.
 
 ## Implemented backend slice
 
-The current public backend responds to the About, Terms and Help page/API
-route identifiers and returns a not-found response for unsupported dispatches.
-The remaining route identifiers are scaffolding. No OpenAPI contract or
-GraphQL schema is currently published as an operational API.
+The current public backend responds to About, Privacy, Consent, Terms, Help,
+DPO, Security Policy and Security Thanks page/API route identifiers.
+The homepage and other registered routes currently return a maintenance
+response; unknown routes return not found. No OpenAPI contract or GraphQL
+schema is currently published as an operational API.
 
 ## Interactive documentation
 
-The source declares `/server/docs/swagger` and `/server/docs/graphql`, and
-bundles local UI assets for both. The routes are not currently served by the
-CLI application.
+The server registers `/server/docs/swagger` and `/server/docs/graphql` and
+bundles local UI assets for both. Their current backend response is a
+maintenance response until the API contracts and authenticated backend are
+implemented.

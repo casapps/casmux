@@ -23,7 +23,7 @@ checkout under the project-scoped temporary directory.
 ## Testing and linting
 
 Run the test target from the repository root. It runs formatting, Clippy,
-dependency checks, coverage tests, and binary checks:
+dependency checks, coverage tests, Rust API docs, and binary checks:
 
 ```bash
 make test

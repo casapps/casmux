@@ -20,14 +20,43 @@ The optional read-only system file is `/etc/casapps/cli/casmux.yml` on Linux,
 `/Library/Application Support/casapps/cli/casmux.yml` on macOS, and
 `%ProgramData%\casapps\cli\casmux.yml` on Windows.
 
-Session metadata is stored separately under the per-user data directory in
-`sessions.json`:
+Named instance discovery records are stored in the per-user socket directory
+as `registry.json`. The registry stores ownership and liveness metadata; each
+instance's local socket carries terminal traffic. The separate runtime and
+recovery store types are not yet wired into instance startup.
 
 | Platform | Data directory |
 |---|---|
 | Linux and other Unix-like systems | `$HOME/.local/share/casapps/casmux/` |
 | macOS | `$HOME/Library/Application Support/casapps/casmux/` |
 | Windows | `%LOCALAPPDATA%\casapps\casmux\` |
+
+The socket directory is `sockets/` below the Linux and Windows data paths and
+the application support directory on macOS. The registry file is
+`{socket_directory}/registry.json`.
+
+## Server mode
+
+`casmux --server user` reads a separate server configuration directory. It
+loads `server.yml`, then non-hidden YAML files in `server.d/` in filename
+order, then `secrets.yml`. Server files with secrets must remain private.
+
+| Platform | Config | Data | Cache | Log |
+|---|---|---|---|---|
+| Linux and BSD | `$HOME/.config/casapps/casmux/server/` | `$HOME/.local/share/casapps/casmux/server/` | `$HOME/.cache/casapps/casmux/server/` | `$HOME/.local/log/casapps/casmux/server/` |
+| macOS | `$HOME/Library/Application Support/casapps/casmux/server/` | `$HOME/Library/Application Support/casapps/casmux/server/` | `$HOME/Library/Caches/casapps/casmux/server/` | `$HOME/Library/Logs/casapps/casmux/server/` |
+| Windows | `%APPDATA%\casapps\casmux\server\` | `%LOCALAPPDATA%\casapps\casmux\server\` | `%LOCALAPPDATA%\casapps\casmux\server\cache\` | `%LOCALAPPDATA%\casapps\casmux\server\logs\` |
+
+`--config`, `--data`, `--cache` and `--log` override those directories. The
+server creates the directories with private permissions.
+
+`server.port` and `server.address` can be set in `server.yml`, with `PORT` and
+`LISTEN` environment variables or `--port` and `--address` command-line flags
+taking higher precedence. The default address is `127.0.0.1`; the default port
+is a selected high port, or port 80 inside an application container. The
+server also accepts the `CONFIG_DIR`, `DATA_DIR`, `CACHE_DIR`, `LOG_DIR` and
+`DATABASE_DIR` directory environment variables. System-mode service startup
+is not implemented.
 
 ## Precedence
 
