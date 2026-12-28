@@ -68,9 +68,13 @@ below are still required to meet the current AI.md and IDEA.md contracts.
 - [ ] Add API text-serializer metadata for declared field order and the
   optional primary-value field; the shared formatter currently serializes
   object fields in the JSON map's order and does not declare primary values.
-- [ ] Add response-form integration coverage for text-browser no-JS HTML,
-  CLI JSON, and explicit Accept negotiation on the supported server page/API
-  handlers; current response-format tests are concentrated on health.
+- [ ] Resolve the AI.md `server/reports` text response conflict: it requires
+  `204 No Content` while the generic text serializer requires `OK: {message}`
+  for successful no-data responses. Keep 204 bodyless until the template is
+  corrected.
+- [ ] Expand response-form integration coverage beyond health and API helper
+  unit tests to verify each supported page/API handler's browser HTML or JSON,
+  text-browser no-JS HTML, HTTP-tool text, and explicit Accept behavior.
 - [ ] Implement the mandatory database, security, logging, TLS, backup,
   update, notification, scheduler, metrics, service, and local-access behavior
   required by AI.md; omit only features AI.md explicitly gates on IDEA.md.

@@ -54,6 +54,16 @@ owner_cookie_suffix: casmuxab
   workspace/project and window/pane concepts.
 - Support creating, attaching to, detaching from, switching, listing, renaming,
   cloning, and closing sockets, workspaces, and panes as applicable.
+- Cloning copies structure and saved locations, never live process state. A
+  socket clone copies its workspaces; a workspace clone copies its panes; and
+  a pane clone copies that pane. Clones preserve workspace and pane layouts,
+  synchronization settings, workspace roots, and pane working directories.
+  Each cloned pane starts a new login shell in its saved working directory;
+  casmux does not attach to an existing process or replay a command, SSH
+  connection, or coding agent. The requested destination name must be unused.
+  If starting any cloned pane or saving the clone fails, stop every process
+  started for that operation and remove all clone-created state; the source
+  remains unchanged and no partial clone remains.
 - The CLI supports `--socket`, `--workspace`, `--pane`, and `--dir` in any
   order, with an optional command. Missing `--dir` uses the caller's current
   directory; a missing command starts `$SHELL`. If a requested workspace
@@ -117,6 +127,19 @@ owner_cookie_suffix: casmuxab
   Git status indicators, tiling navigation, online/status widgets, file-tree
   access, file opening, pane controls, editor-aware navigation, and clipboard
   support. Users must not need a plugin manager or runtime plugin ecosystem.
+- A workspace has a persisted filesystem root. A local workspace starts at the
+  caller's current directory; a server-created workspace starts at the active
+  pane's working directory or, if there is no active pane, the user's home.
+  The file tree starts at that root
+  and cannot navigate or open a path outside it, including through symlinks.
+  Opening a file uses the first available `$VISUAL` or `$EDITOR`; if neither
+  can open it, use the operating system's default file handler. Editor-aware
+  navigation is enabled only while a supported editor is positively detected
+  in the focused pane; otherwise casmux keeps its own pane navigation.
+  Supported editors are `vi`, `vim`, `nvim`, `view`, `helix`, and `hx`, matched
+  case-insensitively by the launched executable basename. In those panes, the
+  configured previous/next-pane bindings send the editor's window-navigation
+  keys (`Ctrl+W h` and `Ctrl+W l`); other panes use casmux pane navigation.
 - Offer reusable workspace presets for shells, development languages, AI-agent
   work, DevOps, monitoring, databases, builds, testing, SSH, and general
   productivity. Presets can be customized and named.
