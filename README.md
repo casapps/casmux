@@ -3,7 +3,7 @@
 [![CI](https://github.com/casapps/casmux/actions/workflows/ci.yml/badge.svg)](https://github.com/casapps/casmux/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/casapps/casmux)](https://github.com/casapps/casmux/releases)
 [![License](https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0--or--later%20binaries-blue.svg)](LICENSE.md)
-[![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/casapps/casmux/tree/main/docs)
+[![Docs](https://readthedocs.org/projects/casapps-casmux/badge/?version=latest)](https://casapps-casmux.readthedocs.io/)
 
 ## About
 

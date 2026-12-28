@@ -1,7 +1,7 @@
 # Implementation Backlog
 
-The current source contains partial implementations, but no product surface or
-runtime behavior is complete against the current AI.md and IDEA.md contracts.
+The implementation has substantial working slices, but the remaining items
+below are still required to meet the current AI.md and IDEA.md contracts.
 
 ## Dependency Order
 
@@ -23,8 +23,9 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 - [ ] Implement per-user named instances, the `{internal_name}_server.sock`
   discovery registry, private `{name}.sock` IPC, peer ownership checks,
   heartbeats, stale-record handling, and crash-safe registry persistence.
-- [ ] Implement portable PTY lifecycle and terminal byte streams for panes,
-  including launch, attach, detach, resize, signal, close, and process status.
+- [ ] Complete portable PTY lifecycle and terminal byte streams for panes,
+  including per-pane attach, launch, detach, resize, signal, close, and process
+  status across every supported OS.
 - [ ] Persist socket, workspace, pane, layout, command, agent, notification,
   and recovery state with atomic writes and the required restore behavior.
 - [ ] Implement workspace and pane lifecycle, split/move/join/break/clone,
@@ -52,10 +53,9 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 
 ## Server and web application
 
-- [ ] Resolve the AI.md token-mirror data gap between PART 4 line 3915 and
-  PART 8 line 10624. Mirror events omit UID and token hash, but PART 8 requires
-  those fields in the users.db upsert. Keep unrepresentable events unacknowledged
-  and the cursor unchanged until the contract defines an authoritative source.
+- [ ] Implement the primary and linked owner-token lifecycle from AI.md PART 8,
+  including setup, listing, reveal, rotation, revocation, expiry, CSRF, rate
+  limits, auditing, and web/API route parity.
 - [ ] Implement the per-user server, authentication, HTTP/API middleware,
   health/version routes, security headers, rate limits, and documented API
   contracts from AI.md PARTS 9–14 and IDEA.md/SPEC.md.
@@ -65,9 +65,17 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 - [ ] Implement every baseline server page, page registry, page/API pairing,
   shared page shell, responsive themes, accessibility, PWA behavior, and the
   Part 15 JavaScript constraints and SPEC.md exception.
+- [ ] Add API text-serializer metadata for declared field order and the
+  optional primary-value field; the shared formatter currently serializes
+  object fields in the JSON map's order and does not declare primary values.
+- [ ] Add response-form integration coverage for text-browser no-JS HTML,
+  CLI JSON, and explicit Accept negotiation on the supported server page/API
+  handlers; current response-format tests are concentrated on health.
 - [ ] Implement the mandatory database, security, logging, TLS, backup,
   update, notification, scheduler, metrics, service, and local-access behavior
   required by AI.md; omit only features AI.md explicitly gates on IDEA.md.
+- [ ] Complete update staging, readiness, rollback, and service integration for
+  all supported operating systems and modes.
 - [ ] Verify that no undeclared optional feature, route, table, or UI is shipped.
 
 ## Build, tests, CI, and documentation

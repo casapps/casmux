@@ -32,6 +32,35 @@ The GUI embeds unmodified fonts supplied by `epaint_default_fonts` 0.33.3:
 Hack, Noto Emoji, Ubuntu, and emoji-icon-font. Their MIT, OFL-1.1, and
 Ubuntu-font-1.0 license notices are included below.
 
+The app-rendered terminal and GUI also embed Nerd Fonts v3.5.1 assets
+retrieved on 2026-12-28. The exact files, upstream family versions, icon-set
+attributions, licenses, and SHA-256 digests are listed in
+[`docs/fonts.md`](docs/fonts.md). The upstream OFL and MIT notices are kept in
+`assets/fonts/licenses/`; the Ubuntu Font Licence 1.0 notice is preserved at
+`assets/licenses/epaint_default_fonts/UFL.txt` and included below. Font Logos
+glyphs are absent from the five selected font binaries.
+
+| Embedded file | Upstream and version | Applicable license |
+| --- | --- | --- |
+| `assets/fonts/SourceCodeProNerdFontMono-Regular.ttf` | Adobe Source Code Pro 2.042 / 1.062, patched as SauceCodePro; Nerd Fonts v3.5.1 | SIL OFL 1.1; Reserved Font Name `Source` |
+| `assets/fonts/SpaceMonoNerdFontMono-Regular.ttf` | Google Space Mono 1.003; Nerd Fonts v3.5.1 | SIL OFL 1.1 |
+| `assets/fonts/UbuntuMonoNerdFontMono-Regular.ttf` | Ubuntu Mono 0.80; Nerd Fonts v3.5.1 | Ubuntu Font Licence 1.0 |
+| `assets/fonts/NotoSansMNerdFontMono-Regular.ttf` | Noto Sans Mono 2.014; Nerd Fonts v3.5.1 | SIL OFL 1.1 |
+| `assets/fonts/SymbolsNerdFontMono-Regular.ttf` | Nerd Fonts Symbols Only v3.5.1 | MIT plus each patched icon set's license |
+
+The patched icon glyphs are from Codicons 0.0.45 (Microsoft; CC BY 4.0),
+Devicons 2.17.0 (MIT), Hack extra glyphs (MIT), Font Awesome 6.5.1
+(Fonticons, Inc.; CC BY 4.0), Font Awesome Extension 0.0.3 (MIT), Material
+Design (Apache 2.0), Octicons 18.3.0 (MIT), Seti 0.8.1 (MIT), Pomicons 1.001
+(SIL OFL 1.1), Powerline Extra 1.200 (MIT), Powerline Symbols 1.000 (MIT),
+IEC Power Symbols (MIT), and Weather Icons 2.0.10 / 1.100 (SIL OFL 1.1).
+Their upstream repositories and the exact hashes of every embedded font are
+recorded in [`docs/fonts.md`](docs/fonts.md). CC BY 4.0 terms are at
+<https://creativecommons.org/licenses/by/4.0/legalcode>; Apache 2.0 terms are
+included in the generated third-party license region below. Nerd Fonts' v3.5.1
+release README lists the source repositories and versions. Font Logos 1.3.0
+is unlicensed and is excluded from these font files.
+
 The web interface embeds `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0
 from their npm package archives. Both packages are licensed under MIT. Their
 source archives, SHA-512 digests, included files, and file sizes are listed in

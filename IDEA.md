@@ -15,6 +15,7 @@ project_name: casmux
 project_org: casapps
 internal_name: casmux
 internal_org: casapps
+owner_cookie_suffix: casmuxab
 
 ## Business logic
 

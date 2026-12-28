@@ -11,6 +11,7 @@ unfinished; see the current implementation notes below and
 - [Installation](installation.md): build the current app from source.
 - [CLI reference](cli.md): commands and completion generation.
 - [Configuration](configuration.md): current user and system config files.
+- [Fonts and attribution](fonts.md): bundled font files and license notices.
 - [API reference](api.md): declared server routes and current implementation
   status.
 - [Security](security.md): local data boundaries and the incomplete server
