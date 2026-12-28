@@ -1,73 +1,53 @@
 # API reference
 
-The CLI starts the Axum router with `casmux --server user`. The public backend
-implements a subset of the registered page and API routes; routes without a
-backend implementation return a maintenance response. The authenticated
-instance API and browser terminal are not complete.
+The server exposes a versioned public API under
+`/api/{api_version}/server/`. The versioned OpenAPI document is served by
+`GET /api/{api_version}/server/swagger`; the interactive pages are
+`/server/swagger` and `/server/graphql`.
 
-## Declared API routes
+## Public API routes
 
-The router declares versioned routes under `/api/{api_version}/server/`,
-including public about, privacy, contact, help, terms, DPO, security,
-preferences, health, reports, Swagger, GraphQL and MCP routes. It also declares
-the convenience aliases `/api/healthz`, `/api/swagger`, `/api/graphql` and
-`/api/mcp`.
+| Method | Path | Behavior |
+| --- | --- | --- |
+| `GET` | `/api/{api_version}/server/about` | Public product and build information |
+| `GET` | `/api/{api_version}/server/privacy` | Privacy policy and browser preference state |
+| `GET`, `POST` | `/api/{api_version}/server/contact` | Contact form metadata and report submission |
+| `GET` | `/api/{api_version}/server/help` | Help content |
+| `GET` | `/api/{api_version}/server/help/mcp` | MCP connection guidance and tool inventory |
+| `GET` | `/api/{api_version}/server/terms` | Terms of use |
+| `GET` | `/api/{api_version}/server/dpo` | Data protection contact information |
+| `GET` | `/api/{api_version}/server/security` | Security disclosure information |
+| `GET` | `/api/{api_version}/server/security/policy` | Coordinated disclosure policy |
+| `GET` | `/api/{api_version}/server/security/thanks` | Public researcher acknowledgements |
+| `GET` | `/api/{api_version}/server/auth/check` | Bearer-token validity and principal kind |
+| `GET` | `/api/{api_version}/server/healthz` | Cached health document; JSON by default, negotiates text |
+| `GET` | `/api/{api_version}/server/healthz.txt` | Cached health document as `text/plain` |
+| `GET`, `POST` | `/api/{api_version}/server/preferences` | Read or update browser preferences |
+| `GET` | `/api/{api_version}/server/preferences/sync` | Export browser preferences |
+| `GET` | `/api/{api_version}/server/preferences/sync/import` | Import browser preferences |
+| `GET` | `/api/{api_version}/server/swagger` | OpenAPI 3.1 document |
+| `GET`, `POST` | `/api/{api_version}/server/graphql` | Read-only GraphQL query endpoint |
+| `POST` | `/api/{api_version}/server/mcp` | MCP Streamable HTTP endpoint |
+| `POST` | `/api/{api_version}/server/reports/{name}` | Submit a browser-generated report |
 
-The router also declares `POST /mcp` and browser WebSocket `GET /ws`. These
-routes are registered, but authentication, the instance switcher, persistence
-and browser terminal attachment are not implemented end to end.
+Discovery is available at `GET /api/{api_version}` and
+`GET /api/autodiscover`. Direct aliases are `/api/healthz`, `/api/swagger`,
+`/api/graphql`, `/api/mcp`, and `/mcp`.
+
+## Health responses
+
+The health document is built from the cached health snapshot. The regular
+endpoint negotiates JSON or plain text and returns the aggregate health status
+as its HTTP status. The `.txt` endpoint always returns `text/plain; charset=utf-8`
+with the same health fields and status calculation. Health probes are excluded
+from request counters.
+
+The web page `/server/healthz` renders the same snapshot with a localized HTML
+view. `/server/healthz.txt` is an API representation, not an HTML page.
 
 ## Local instance socket protocol
 
 Local clients use the version 1 JSON-RPC protocol on each user's private
-instance socket. This is separate from the HTTP API. The transport currently
-implements attach, input, resize, detach and close with bounded newline-framed
-messages and per-attachment output notifications. The current workspace and
-pane method schemas are defined in [SPEC.md](https://github.com/casapps/casmux/blob/main/SPEC.md); their multi-pane PTY
-implementation is in progress. Socket registry discovery is local metadata and
-does not carry terminal traffic.
-
-## Implemented backend slice
-
-The router delegates these page requests to working handlers:
-
-| Method | Path | Behavior |
-| --- | --- | --- |
-| `GET` | `/server/about` | About page |
-| `GET` | `/server/privacy` | Privacy page |
-| `GET`, `POST` | `/server/consent` | Consent preferences page and form submission |
-| `POST` | `/server/ccpa` | CCPA opt-out form submission |
-| `GET` | `/server/terms` | Terms page |
-| `GET` | `/server/help` | Help page |
-| `GET` | `/server/dpo` | Data protection contact page |
-| `GET` | `/server/security/policy` | Security policy page |
-| `GET` | `/server/security/thanks` | Security acknowledgments page |
-| `GET` | `/server/healthz` | Shared public health response, rendered as HTML or text by content negotiation |
-
-The versioned public JSON handlers currently cover `GET
-/api/{api_version}/server/about`, `privacy`, `terms`, `help`, `dpo`,
-`security/policy`, `security/thanks` and `healthz`. The unversioned
-`/api/healthz` alias uses the same health API handler. The health response is
-backed by a cached database read/write probe, an in-process cache round trip,
-a writable data-directory probe and scheduler heartbeat. The response also
-includes build metadata and process-local aggregate request counts. Request
-totals reset on server restart, and external cache fallback, persisted request
-counters, maintenance lifecycle details and data-set health registration are
-not implemented yet. The consent and CCPA handlers are
-server-rendered form actions; no separate API endpoints are registered for
-them.
-
-Other registered route identifiers, including the homepage, contact, login,
-preferences, security report, MCP and interactive API documentation, do not
-have working handlers in the current public backend and return a maintenance
-response. Unknown paths return not found. The router's route
-registration and bundled assets do not imply these services are operational.
-No OpenAPI contract or GraphQL schema is currently published as an operational
-API.
-
-## Interactive documentation
-
-The server registers `/server/docs/swagger` and `/server/docs/graphql` and
-bundles local UI assets for both. Their current backend response is a
-maintenance response until the API contracts and authenticated backend are
-implemented.
+instance socket. This is separate from the HTTP API. It carries authenticated
+workspace and pane operations and does not carry terminal traffic through the
+socket registry. See [SPEC.md](../SPEC.md) for the method and data contracts.

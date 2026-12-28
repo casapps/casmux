@@ -36,17 +36,24 @@ through that user's relay and instance socket.
 | `instance.list` | `{}` | Returns `{ "instances": [...] }` with the per-user socket record shape from AI.md PART 4. |
 | `instance.create` | `{ "name": string }` | The user's relay starts a named instance with the user's login shell in the user's home directory. The new instance starts in workspace `main` and pane `main`; returns `{ "name": string }`. |
 | `instance.select` | `{ "name": string }` | Selects and attaches to a live instance owned by the authenticated user. The server detaches the prior stream before attaching the new one and returns `{ "name": string }`. |
+| `casmux.instance.rename` | `{ "name": string, "new_name": string }` | Renames a live instance owned by the authenticated user. `new_name` must match `[A-Za-z0-9._-]{1,64}` and be unique case-insensitively for that user. Exact no-op renames succeed. Success returns `{ "name": string }`; unknown or cross-user instances return `-32001`, invalid params return `-32602`, a name collision returns `-32003`, and an I/O or registry failure returns `-32004` while leaving the old name usable. The request never accepts a path, command, environment, or user identity. |
 | `instance.close` | `{ "name": string }` | Closes the named instance through its `{name}.sock`, detaches the browser stream, and returns `{ "closed": true }`. |
 | `workspace.list` | `{ "name": string }` | Uses the local `workspace.list` result schema. |
 | `workspace.create` | `{ "name": string, "workspace": string }` | Uses the local `workspace.create` behavior and result. |
 | `workspace.select` | `{ "name": string, "workspace": string }` | Selects the workspace, detaches the current stream, and attaches to its active pane when one exists. |
 | `workspace.rename` | `{ "name": string, "workspace": string, "new_name": string }` | Uses the local `workspace.rename` behavior and result. |
 | `workspace.close` | `{ "name": string, "workspace": string }` | Uses the local `workspace.close` behavior and result; if it closes the attached workspace, the server attaches to the newly active pane when one exists. |
+| `workspace.layout.get` | `{ "name": string, "workspace": string }` | Returns `{ "layout": LayoutNode|null }` for the workspace. |
+| `workspace.layout.set` | `{ "name": string, "workspace": string, "layout": LayoutNode|null }` | Validates that the layout references every pane exactly once, then persists it. Invalid or stale layouts return `-32602` without changing state. |
+| `workspace.synchronized_input` | `{ "name": string, "workspace": string, "enabled": boolean }` | Persists the synchronized-input preference and returns `{ "enabled": boolean }`. |
 | `pane.list` | `{ "name": string, "workspace": string }` | Uses the local `pane.list` result schema. |
 | `pane.create` | `{ "name": string, "workspace": string, "pane": string }` | Starts the user's login shell in a new pane. The working directory is the active pane's working directory, or the user's home directory when the workspace has no active pane. The browser cannot choose the command, path, or environment. |
+| `pane.split` | `{ "name": string, "workspace": string, "pane": string, "axis": "horizontal"|"vertical", "ratio_millis"?: integer }` | Atomically creates a pane running the user's login shell in the active pane's working directory and replaces the active pane's layout leaf with a split. The default ratio is 500; accepted values are 100 through 900. Invalid input or a missing workspace/active pane returns `-32602`; process start or persistence failure returns `-32603`. Failure stops the new process and leaves no pane process or state entry. |
 | `pane.select` | `{ "name": string, "workspace": string, "pane": string }` | Selects the pane, detaches the current stream, and attaches to the selected pane. |
 | `pane.rename` | `{ "name": string, "workspace": string, "pane": string, "new_name": string }` | Uses the local `pane.rename` behavior and result. |
 | `pane.close` | `{ "name": string, "workspace": string, "pane": string }` | Uses the local `pane.close` behavior and result; if it closes the attached pane, the server attaches to the newly active pane when one exists. |
+| `pane.reorder` | `{ "name": string, "workspace": string, "pane": string, "index": integer }` | Moves the pane to the zero-based index in the same workspace. The index must be less than the pane count. |
+| `pane.move` | `{ "name": string, "from_workspace": string, "to_workspace": string, "pane": string, "index": integer }` | Moves a pane and its running process to the target workspace at the zero-based index. Both workspaces and the pane must exist; a case-insensitive pane-name collision or out-of-range index returns an error without moving it. Cross-workspace moves clear both stored layouts so no stale pane references remain. |
 
 ### Server-rendered control fallback
 
@@ -54,9 +61,11 @@ through that user's relay and instance socket.
 `application/x-www-form-urlencoded` body contains `csrf_token`, `action`, and
 `name`, plus only the parameters listed for that method in the browser
 control-protocol table above. `action` is limited to `instance.create`,
-`instance.select`, `instance.close`, `workspace.create`, `workspace.select`,
-`workspace.rename`, `workspace.close`, `pane.create`, `pane.select`,
-`pane.rename`, or `pane.close`. The server applies the same authenticated
+`instance.select`, `casmux.instance.rename`, `instance.close`,
+`workspace.create`, `workspace.select`, `workspace.rename`, `workspace.close`,
+`pane.create`, `pane.select`, `pane.rename`, or `pane.close`. A rename action
+includes only `new_name` in addition to the common fields. The server applies
+the same authenticated
 session, ownership, validation, and operation behavior as the matching `/ws`
 method; it never accepts a command, executable, environment, working
 directory, or socket path from the form. Success redirects to `/` with
@@ -79,16 +88,22 @@ socket owner check and closed-parameter validation apply to every method.
 
 | Method | Parameters | Result and behavior |
 |---|---|---|
-| `workspace.list` | `{ "name": string }` | `{ "active": string|null, "workspaces": [{"name": string, "active": boolean}] }` |
+| `workspace.list` | `{ "name": string }` | `{ "active": string|null, "workspaces": [{"name": string, "active": boolean, "synchronized_input": boolean}] }` |
 | `workspace.create` | `{ "name": string, "workspace": string }` | Creates an empty workspace, makes it active, and returns its name. Names are non-empty, contain no control characters, and are unique case-insensitively. |
 | `workspace.select` | `{ "name": string, "workspace": string }` | Selects an existing workspace and returns its name. |
 | `workspace.rename` | `{ "name": string, "workspace": string, "new_name": string }` | Renames an existing workspace and updates the active name and stored layout references. |
 | `workspace.close` | `{ "name": string, "workspace": string }` | Stops its pane processes and removes it. The last workspace cannot be closed. Closing the active workspace selects the workspace at the removed index, or the final workspace if the removed one was last. |
+| `workspace.layout.get` | `{ "name": string, "workspace": string }` | Returns the workspace's validated `LayoutNode` or `null`. |
+| `workspace.layout.set` | `{ "name": string, "workspace": string, "layout": LayoutNode|null }` | Persists a layout that references every pane exactly once. Invalid layouts are rejected without changing state. |
+| `workspace.synchronized_input` | `{ "name": string, "workspace": string, "enabled": boolean }` | Persists whether input is synchronized across the workspace's panes. |
 | `pane.list` | `{ "name": string, "workspace": string }` | `{ "active": string|null, "panes": [{"name": string, "cwd": string, "command": [string], "active": boolean}] }` |
 | `pane.create` | `{ "name": string, "workspace": string, "pane": string, "cwd": string, "command": [string] }` | Starts `command` in a new pane PTY with `cwd` as its working directory, adds it to the workspace, makes it active, and returns its name. `cwd` must be an existing directory and `command` must be non-empty. |
+| `pane.split` | `{ "name": string, "workspace": string, "pane": string, "axis": "horizontal"|"vertical", "ratio_millis"?: integer }` | Atomically starts a pane with the user's login shell in the active pane's working directory and splits the active pane's layout leaf. Ratio defaults to 500 and must be 100 through 900. Invalid input/missing workspace or active pane returns `-32602`; process start or persistence failure returns `-32603`. On failure, the new process is stopped and saved state remains unchanged. |
 | `pane.select` | `{ "name": string, "workspace": string, "pane": string }` | Selects an existing pane and returns its name. |
 | `pane.rename` | `{ "name": string, "workspace": string, "pane": string, "new_name": string }` | Renames an existing pane and updates its stored layout references. |
 | `pane.close` | `{ "name": string, "workspace": string, "pane": string }` | Stops the pane process and removes it. Closing the active pane selects the pane at the removed index, or the final pane if the removed one was last. A workspace may have no panes. |
+| `pane.reorder` | `{ "name": string, "workspace": string, "pane": string, "index": integer }` | Moves the pane to a zero-based index in the same workspace; index must be less than pane count. |
+| `pane.move` | `{ "name": string, "from_workspace": string, "to_workspace": string, "pane": string, "index": integer }` | Moves the pane process and state to the target workspace at a zero-based index. Name collisions and invalid indexes fail without changing state. Cross-workspace moves clear both layouts to avoid stale references. |
 
 Workspace and pane names are compared case-insensitively for uniqueness. The
 instance name in each request is resolved case-insensitively. Errors use the

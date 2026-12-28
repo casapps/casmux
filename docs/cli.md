@@ -9,12 +9,22 @@ a workspace and pane.
 
 | Command | Behavior |
 |---|---|
-| `casmux list` | Lists registered instances, their liveness state and title, or prints `No instances`. |
+| `casmux list` | Lists registered instances, their liveness state and title, or prints the localized empty state. |
 | `casmux new NAME [--cwd DIRECTORY] [-- COMMAND ...]` | Launches a named PTY instance. Defaults `--cwd` to the current directory and starts the current shell when no command is supplied. |
 | `casmux [--socket NAME] batch WORKSPACE PARENT_DIRECTORY [-- COMMAND ...]` | Creates or selects one pane for each immediate child directory and starts the command in each new pane. |
 | `casmux [--socket NAME] repo` | Attaches to the pane named after the current repository in a workspace named after its push destination owner or organization. |
-| `casmux rename OLD_NAME NEW_NAME` | Not implemented for live sockets; the command returns an error. |
-| `casmux kill NAME` | Closes the named instance and its child process. |
+| `casmux [--socket NAME] workspace list` | Lists workspaces and marks the active workspace. |
+| `casmux [--socket NAME] workspace create NAME` | Creates and selects a workspace. |
+| `casmux [--socket NAME] workspace select NAME` | Selects an existing workspace. |
+| `casmux [--socket NAME] workspace rename OLD_NAME NEW_NAME` | Renames a workspace. |
+| `casmux [--socket NAME] workspace close NAME [--yes]` | Closes a workspace and its panes; noninteractive use requires `--yes`. |
+| `casmux [--socket NAME] [--workspace WORKSPACE] pane list` | Lists panes in the selected workspace. |
+| `casmux [--socket NAME] [--workspace WORKSPACE] pane create NAME [--cwd DIRECTORY] [-- COMMAND ...]` | Creates a pane in the selected workspace. |
+| `casmux [--socket NAME] [--workspace WORKSPACE] pane select NAME` | Selects a pane in the selected workspace. |
+| `casmux [--socket NAME] [--workspace WORKSPACE] pane rename OLD_NAME NEW_NAME` | Renames a pane. |
+| `casmux [--socket NAME] [--workspace WORKSPACE] pane close NAME [--yes]` | Closes a pane and its process; noninteractive use requires `--yes`. |
+| `casmux rename OLD_NAME NEW_NAME` | Renames a live instance owned by the current user; names are 1–64 ASCII letters, digits, dots, underscores or hyphens and must be unique without regard to case. |
+| `casmux kill NAME [--yes]` | Closes the named instance and its child process; noninteractive use requires `--yes`. |
 | `casmux config-path` | Prints the user configuration path. |
 | `casmux default-config` | Prints the embedded configuration template. |
 | `casmux about` | Prints version, commit, build epoch and the official site when configured. |
@@ -23,8 +33,8 @@ a workspace and pane.
 `-v` and `--version` print the executable name, build version, short commit,
 UTC build timestamp, Rust toolchain version and target triple, then exit.
 
-Instance names must be 1–64 bytes and contain only ASCII letters, digits, `.`,
-`_` or `-`.
+Instance, workspace and pane names must be 1–64 bytes and contain only ASCII
+letters, digits, `.`, `_` or `-`.
 
 ## Socket, workspace and pane targets
 
@@ -81,15 +91,19 @@ casmux --socket work batch review /work/projects -- bash -l
 Without a subcommand, `display.mode` selects `auto`, `gui` or `tui`. Automatic
 mode uses the display and terminal environment; headless mode starts the
 per-user server listener. Explicitly start that listener with
-`casmux --server user`. The public server page subset is available, while
-authenticated instance switching and browser terminal workflows are
-incomplete. GUI and TUI socket-management surfaces also lack the complete
-workspace and pane workflows. Use `casmux --help` for the current generated
-flags.
+`casmux --server user`. GUI and TUI provide socket, workspace and pane
+management with terminal attachment. The GUI also provides terminal input,
+scrollback and clipboard controls. See `IDEA.md` for the full planned
+multiplexer feature set. Use `casmux --help` for the current flags and
+generated completions.
 
 ## Output
 
 `--format table|plain|json` controls `casmux list`; the default is `table`.
+`--lang CODE` selects a supported output language. It overrides `defaults.lang`
+in `cli.yml`; when both are `auto`, casmux checks `LC_ALL`, then `LANG`, and
+falls back to English. Supported locales are `en`, `es`, `fr`, `de`, `it` and
+`ar`.
 Table output has `NAME`, `STATUS`, and `TITLE` columns; plain output keeps one
 space-separated instance per line.
 `CASMUX_OUTPUT_FORMAT` overrides `output.format` from `cli.yml`, and the flag
@@ -121,3 +135,22 @@ casmux --shell init zsh
 
 `init` prints the shell command that loads generated completions; it does not
 edit shell startup files.
+
+## Server and service flags
+
+Server operations default to the current user's server scope. `--server
+system` selects the system service; `--server agent` is reserved for a project
+that declares an agent component. `--mode` accepts `production`,
+`development` or `debug`. The `--config`, `--data`, `--cache`, `--log` and
+`--backup` flags select server directories; `--pid` selects the PID file,
+`--address` and `--port` configure the listener, and `--baseurl` sets its URL
+path prefix. `--daemon` detaches the server process and `--debug` enables debug
+mode.
+
+`--status` prints the current health document and exits `0` when healthy or
+`1` when unhealthy. It reads the local running server state and does not check
+for a release. `--service` accepts `start`, `stop`, `restart`, `reload`,
+`--install`, `--disable`, `--uninstall` or `--help`. `--update` accepts
+`check`, `yes` or `branch stable|beta|devel`; omitting an action runs `yes`
+and performs an update. `--maintenance update` is an alias. The help form
+reports the installed service state.
