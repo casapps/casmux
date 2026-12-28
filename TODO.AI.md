@@ -52,6 +52,10 @@ runtime behavior is complete against the current AI.md and IDEA.md contracts.
 
 ## Server and web application
 
+- [ ] Resolve the AI.md token-mirror data gap between PART 4 line 3915 and
+  PART 8 line 10624. Mirror events omit UID and token hash, but PART 8 requires
+  those fields in the users.db upsert. Keep unrepresentable events unacknowledged
+  and the cursor unchanged until the contract defines an authoritative source.
 - [ ] Implement the per-user server, authentication, HTTP/API middleware,
   health/version routes, security headers, rate limits, and documented API
   contracts from AI.md PARTS 9–14 and IDEA.md/SPEC.md.

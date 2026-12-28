@@ -42,17 +42,25 @@ The router delegates these page requests to working handlers:
 | `GET` | `/server/dpo` | Data protection contact page |
 | `GET` | `/server/security/policy` | Security policy page |
 | `GET` | `/server/security/thanks` | Security acknowledgments page |
+| `GET` | `/server/healthz` | Shared public health response, rendered as HTML or text by content negotiation |
 
 The versioned public JSON handlers currently cover `GET
 /api/{api_version}/server/about`, `privacy`, `terms`, `help`, `dpo`,
-`security/policy` and `security/thanks`. The consent and CCPA handlers are
+`security/policy`, `security/thanks` and `healthz`. The unversioned
+`/api/healthz` alias uses the same health API handler. The health response is
+backed by a cached database read/write probe, an in-process cache round trip,
+a writable data-directory probe and scheduler heartbeat. The response also
+includes build metadata and process-local aggregate request counts. Request
+totals reset on server restart, and external cache fallback, persisted request
+counters, maintenance lifecycle details and data-set health registration are
+not implemented yet. The consent and CCPA handlers are
 server-rendered form actions; no separate API endpoints are registered for
 them.
 
-Other registered route identifiers, including the homepage, health, contact,
-login, preferences, security report, MCP and interactive API documentation,
-do not have working handlers in the current public backend and return a
-maintenance response. Unknown paths return not found. The router's route
+Other registered route identifiers, including the homepage, contact, login,
+preferences, security report, MCP and interactive API documentation, do not
+have working handlers in the current public backend and return a maintenance
+response. Unknown paths return not found. The router's route
 registration and bundled assets do not imply these services are operational.
 No OpenAPI contract or GraphQL schema is currently published as an operational
 API.

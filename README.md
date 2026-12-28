@@ -86,11 +86,11 @@ both X11 and Wayland; neither backend is documented as production-ready yet.
 
 The app reads `cli.yml` from the per-user configuration directory and can also
 read a system configuration file. The user file is created from the embedded
-defaults when absent. Current settings cover `display.mode` and basic TUI
-appearance (`enabled`, `mouse`, `unicode` and `theme`). The embedded template
-also includes output and logging defaults that are not all wired into runtime
-behavior. See [Configuration](docs/configuration.md) for path and setting
-details.
+defaults when absent. Current settings cover `display.mode`, TUI appearance,
+CLI output formatting and paging, and `multiplexer.restore_sessions`. The
+`debug`, `defaults` and `log` settings are present in the template but do not
+all have runtime consumers yet. See [Configuration](docs/configuration.md) for
+path, precedence and setting details.
 
 ## Development
 

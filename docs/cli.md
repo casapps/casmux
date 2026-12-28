@@ -20,6 +20,9 @@ a workspace and pane.
 | `casmux about` | Prints version, commit, build epoch and the official site when configured. |
 | `casmux licenses` | Prints the bundled license text. |
 
+`-v` and `--version` print the executable name, build version, short commit,
+UTC build timestamp, Rust toolchain version and target triple, then exit.
+
 Instance names must be 1–64 bytes and contain only ASCII letters, digits, `.`,
 `_` or `-`.
 
@@ -83,6 +86,27 @@ authenticated instance switching and browser terminal workflows are
 incomplete. GUI and TUI socket-management surfaces also lack the complete
 workspace and pane workflows. Use `casmux --help` for the current generated
 flags.
+
+## Output
+
+`--format table|plain|json` controls `casmux list`; the default is `table`.
+Table output has `NAME`, `STATUS`, and `TITLE` columns; plain output keeps one
+space-separated instance per line.
+`CASMUX_OUTPUT_FORMAT` overrides `output.format` from `cli.yml`, and the flag
+has the highest precedence. Other data commands keep their documented text
+format. `--color` accepts `auto`, a truthy value or a falsey value. Color and
+emoji output require a TTY; a non-empty `NO_COLOR` disables both. `TERM=dumb`
+disables them, except that `--color=on` may restore ANSI color on a TTY.
+
+The `output.pager` setting accepts `auto`, `always` and `never`. Automatic
+paging applies to table or plain output taller than the terminal when stdin
+and stdout are terminals and `TERM` is not `dumb`. `PAGER` is split on spaces
+and launched without a shell; casmux falls back to `less`, then `more`, and
+prints directly if no pager can start. `output.quiet` suppresses non-essential
+success messages but leaves data output visible. `output.verbose` adds the
+instance count, the resolved local registry scope, the JSON-RPC request ID and
+the request elapsed time to non-JSON instance listings. It is configured in
+`cli.yml`; casmux has no `--verbose` flag.
 
 ## Shell completions
 

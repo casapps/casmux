@@ -26,13 +26,17 @@ The CLI can list, create and close named local PTY instances. Instance
 discovery metadata lives in a private per-user registry and terminal traffic
 uses each instance's local socket. The GUI and TUI currently manage sockets;
 they do not provide the complete workspace and pane behavior in IDEA.md. The
-The CLI starts a per-user HTTP server with `casmux --server user`. Its
-backend currently serves the About, Privacy, Consent, Terms, Help, DPO,
-Security Policy and Security Thanks pages, along with public About, Privacy,
-Terms, Help, DPO, Security Policy and Security Thanks JSON endpoints. Consent
-and CCPA changes use the server-rendered POST forms. The homepage,
-authenticated instance switcher, browser terminal and remaining server routes
-are not complete yet; see the [API reference](api.md) for the route inventory
+CLI starts a per-user HTTP server with `casmux --server user`. Its backend
+currently serves the About, Privacy, Consent, Terms, Help, DPO, Security
+Policy, Security Thanks and health pages, along with public About, Privacy,
+Terms, Help, DPO, Security Policy, Security Thanks and health JSON endpoints.
+Consent and CCPA changes use the server-rendered POST forms. The health
+endpoint exposes cached database, in-process cache, disk and scheduler probes,
+build metadata and process-local request counts; totals reset when the server
+restarts. External cache fallback, persisted request metrics, maintenance
+lifecycle state and data-set health registration are not implemented yet. The
+homepage, authenticated instance switcher, browser terminal and remaining
+server routes are not complete yet; see the [API reference](api.md) for the route inventory
 and current backend coverage.
 
 ## Links

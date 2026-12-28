@@ -58,6 +58,9 @@ server also accepts the `CONFIG_DIR`, `DATA_DIR`, `CACHE_DIR`, `LOG_DIR` and
 `DATABASE_DIR` directory environment variables. System-mode service startup
 is not implemented.
 
+`healthz.root.enabled` defaults to `false`; set it to `true` in `server.yml` to
+mount `/healthz` as an alias of `/server/healthz`.
+
 ## Precedence
 
 The system file is loaded first; keys in the user `cli.yml` override matching
@@ -73,11 +76,13 @@ with a warning; an unreadable user file returns an error.
 | `tui.mouse` | boolean | `true` | TUI setting; the current TUI surface is incomplete. |
 | `tui.unicode` | boolean | `true` | TUI setting; the current TUI surface is incomplete. |
 | `tui.theme` | string | `dark` | TUI appearance setting; the current TUI surface is incomplete. |
-| `output.format` | string | `table` | Embedded template value; not currently connected to runtime behavior. |
-| `output.color` | string | `auto` | Embedded template value; not currently connected to runtime behavior. |
-| `output.pager` | string | `auto` | Embedded template value; not currently connected to runtime behavior. |
-| `output.quiet` | boolean | `false` | Embedded template value; not currently connected to runtime behavior. |
-| `output.verbose` | boolean | `false` | Embedded template value; not currently connected to runtime behavior. |
+| `output.format` | string | `table` | Selects `table` (`NAME`, `STATUS`, `TITLE` columns), `plain` or `json` output for `casmux list`; `--format` and `CASMUX_OUTPUT_FORMAT` override the file. |
+| `output.color` | string or boolean | `auto` | Controls ANSI output on a TTY. `--color`, `CASMUX_OUTPUT_COLOR`, `NO_COLOR` and `TERM=dumb` follow the documented output precedence. |
+| `output.emoji` | boolean | automatic | Controls supported CLI success icons on a TTY; `CASMUX_OUTPUT_EMOJI` overrides the file, while non-empty `NO_COLOR` disables icons. |
+| `output.pager` | string | `auto` | Accepts `auto`, `always` or `never`. Automatic paging is limited to long non-JSON output on a suitable terminal. |
+| `output.quiet` | boolean | `false` | Suppresses non-essential success messages; data output such as `list` remains visible. |
+| `output.verbose` | boolean | `false` | Adds the instance count, resolved local registry scope, request ID and elapsed time to non-JSON `list` output; configured by file/environment only, with no `--verbose` flag. |
+| `multiplexer.restore_sessions` | string or boolean | `always` | `always` restores saved state, `ask` prompts once per instance currently started, and `none` or a falsey value starts fresh. One all-or-none decision across all registered sockets is not implemented yet. |
 | `debug` | boolean | `false` | Embedded template value; not currently connected to runtime behavior. |
 | `defaults.lang` | string | `auto` | Embedded template value; not currently connected to runtime behavior. |
 | `log.level` | string | `warn` | Embedded template value; not currently connected to runtime behavior. |
@@ -86,12 +91,15 @@ with a warning; an unreadable user file returns an error.
 | `log.keep` | string | `none` | Embedded template value; not currently connected to runtime behavior. |
 | `log.compress` | boolean | `false` | Embedded template value; not currently connected to runtime behavior. |
 
-The embedded config template also contains `output`, `debug`, `defaults` and
-`log` keys. They are currently template content and do not all affect runtime
-behavior. `casmux default-config` prints the exact embedded template.
+The embedded template also contains `debug`, `defaults` and `log` settings
+whose runtime consumers are not yet implemented. `casmux default-config`
+prints the exact embedded template.
 
 ## Environment variables
 
-The current configuration loader does not define environment-variable
-overrides. The selected shell for completion generation is inferred from
-`$SHELL` when `--shell` omits an explicit shell name.
+`CASMUX_OUTPUT_FORMAT`, `CASMUX_OUTPUT_COLOR` and `CASMUX_OUTPUT_EMOJI`
+override the matching settings in `cli.yml`. A non-empty `NO_COLOR` disables
+color and emoji output. `PAGER` selects the pager command; it is split on
+spaces and launched without a shell. The selected shell for completion
+generation is inferred from `$SHELL` when `--shell` omits an explicit shell
+name.

@@ -48,6 +48,22 @@ through that user's relay and instance socket.
 | `pane.rename` | `{ "name": string, "workspace": string, "pane": string, "new_name": string }` | Uses the local `pane.rename` behavior and result. |
 | `pane.close` | `{ "name": string, "workspace": string, "pane": string }` | Uses the local `pane.close` behavior and result; if it closes the attached pane, the server attaches to the newly active pane when one exists. |
 
+### Server-rendered control fallback
+
+`POST /` provides the no-JavaScript form path required by AI.md PART 15. Its
+`application/x-www-form-urlencoded` body contains `csrf_token`, `action`, and
+`name`, plus only the parameters listed for that method in the browser
+control-protocol table above. `action` is limited to `instance.create`,
+`instance.select`, `instance.close`, `workspace.create`, `workspace.select`,
+`workspace.rename`, `workspace.close`, `pane.create`, `pane.select`,
+`pane.rename`, or `pane.close`. The server applies the same authenticated
+session, ownership, validation, and operation behavior as the matching `/ws`
+method; it never accepts a command, executable, environment, working
+directory, or socket path from the form. Success redirects to `/` with
+`303 See Other`. A validation error re-renders the page with an accessible,
+localized field error and status `422 Unprocessable Content`. JavaScript may
+enhance these forms by sending the same action over `/ws`.
+
 The `name` parameter is always a user-owned instance name. A missing or
 unavailable target returns a stable JSON-RPC error; the server never reveals
 another system user's instance or whether a cross-user name exists. Browser

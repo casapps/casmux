@@ -236,6 +236,17 @@ internal_org: casapps
   WebSocket rules in `SPEC.md`.
 - casmux has no required external service and sends no multiplexer state to
   one.
+- Contact forms use the built-in simple challenge by default. An operator may
+  opt into Google reCAPTCHA v2 or hCaptcha. The browser then contacts the
+  selected provider, which receives the visitor's IP and challenge interaction
+  data under its [Google privacy policy](https://policies.google.com/privacy)
+  or [hCaptcha privacy policy](https://www.hcaptcha.com/privacy). The server
+  verifies the returned proof: reCAPTCHA verification sends its configured
+  secret and proof, plus the visitor IP when available, to Google's siteverify
+  endpoint; hCaptcha verification sends its secret and proof to hCaptcha's
+  siteverify endpoint. Provider failure rejects the submission and the
+  built-in simple challenge remains available as the no-JavaScript fallback.
+  Provider secrets stay server-side in `secrets.yml`.
 - User-provided configuration, process output, command lines, paths, and agent
   text are untrusted inputs.
 
@@ -261,6 +272,10 @@ internal_org: casapps
   network instance-control service.
 - The browser listener follows the address, login, and Origin rules in
   `SPEC.md`.
+- External CAPTCHA providers are opt-in only. The built-in challenge is the
+  default; selecting a provider intentionally sends challenge data, including
+  the visitor IP as specified above, to that provider. Verification fails
+  closed when the provider cannot be reached.
 - Recovery restores saved commands by default, with the all-or-none `always`,
   `ask`, and falsey/`none` behavior defined above. The saved command snapshot
   and registry records have distinct lifecycles: discarding a recovery
@@ -288,6 +303,7 @@ internal_org: casapps
 | Method | Path | Page or action | Auth | Purpose |
 |---|---|---|---|---|
 | GET | `/` | Instance switcher and browser terminal | Authenticated browser session | List, create, close, and switch among the authenticated user's instances, then attach to the selected instance |
+| POST | `/` | Instance, workspace, and pane action | Authenticated browser session | Submit the same resource controls as `/ws` when JavaScript is unavailable; fields are `csrf_token`, `action`, `name`, and only the selected action's `workspace`, `pane`, or `new_name` parameters |
 
 ### Homepage
 
@@ -301,7 +317,12 @@ internal_org: casapps
 
 | Name | Block and elements | Variants and states |
 |---|---|---|
-| Browser terminal | Terminal grid, terminal input and output, instance/workspace/pane controls, connection state (`static/js/components/browser-terminal.js`) | Connected, reconnecting, disconnected, attached |
+| Browser terminal | Terminal grid rendered by vendored `@xterm/xterm` 6.0.0 with screen-reader mode, fitted/resized by `@xterm/addon-fit` 0.11.0, terminal input and output, instance/workspace/pane controls, connection state (`static/js/components/browser-terminal.js`) | Connected, reconnecting, disconnected, attached |
+
+The browser terminal supports the ANSI/VT sequences emitted by the attached
+PTY and adds no project-specific escape-sequence extensions. Vendor provenance
+and MIT license files are recorded in
+`src/server/static/vendor/terminal/VENDOR.md`.
 
 ### JavaScript features
 
