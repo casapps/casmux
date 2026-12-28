@@ -29,11 +29,33 @@ does not carry terminal traffic.
 
 ## Implemented backend slice
 
-The current public backend responds to About, Privacy, Consent, Terms, Help,
-DPO, Security Policy and Security Thanks page/API route identifiers.
-The homepage and other registered routes currently return a maintenance
-response; unknown routes return not found. No OpenAPI contract or GraphQL
-schema is currently published as an operational API.
+The router delegates these page requests to working handlers:
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| `GET` | `/server/about` | About page |
+| `GET` | `/server/privacy` | Privacy page |
+| `GET`, `POST` | `/server/consent` | Consent preferences page and form submission |
+| `POST` | `/server/ccpa` | CCPA opt-out form submission |
+| `GET` | `/server/terms` | Terms page |
+| `GET` | `/server/help` | Help page |
+| `GET` | `/server/dpo` | Data protection contact page |
+| `GET` | `/server/security/policy` | Security policy page |
+| `GET` | `/server/security/thanks` | Security acknowledgments page |
+
+The versioned public JSON handlers currently cover `GET
+/api/{api_version}/server/about`, `privacy`, `terms`, `help`, `dpo`,
+`security/policy` and `security/thanks`. The consent and CCPA handlers are
+server-rendered form actions; no separate API endpoints are registered for
+them.
+
+Other registered route identifiers, including the homepage, health, contact,
+login, preferences, security report, MCP and interactive API documentation,
+do not have working handlers in the current public backend and return a
+maintenance response. Unknown paths return not found. The router's route
+registration and bundled assets do not imply these services are operational.
+No OpenAPI contract or GraphQL schema is currently published as an operational
+API.
 
 ## Interactive documentation
 
