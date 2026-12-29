@@ -1,54 +1,67 @@
 # casmux documentation
 
-casmux is an unreleased Rust terminal multiplexer project. The current build
-starts named per-user PTY instances and provides CLI, TUI and GUI socket
-managers. Workspace and pane workflows and the authenticated web server remain
-unfinished; see the current implementation notes below and
-[IDEA.md](https://github.com/casapps/casmux/blob/main/IDEA.md) for product scope.
+casmux is a Rust terminal multiplexer with per-user socket instances,
+workspaces, panes, and local coding-agent workflows. CLI, TUI, and GUI clients
+share the local runtime; the browser connects through the per-user server.
 
 ## Start here
 
-- [Installation](installation.md): build the current app from source.
-- [CLI reference](cli.md): commands and completion generation.
-- [Configuration](configuration.md): current user and system config files.
-- [Fonts and attribution](fonts.md): bundled font files and license notices.
-- [API reference](api.md): declared server routes and current implementation
-  status.
-- [Security](security.md): local data boundaries and the incomplete server
-  surface.
-- [Integrations](integrations.md): current external integration status.
-- [Development](development.md): Docker toolchain and contribution workflow.
-- [Translating](translating.md): translation work when localization is
-  implemented.
+- [Installation](installation.md): build binaries, build the container image,
+  and install a supported server service.
+- [CLI reference](cli.md): commands, key bindings, output, and shell
+  completions.
+- [Configuration](configuration.md): server configuration files and
+  precedence.
+- [Fonts and attribution](fonts.md): bundled fonts, exact file hashes, and
+  upstream licenses.
+- [API reference](api.md): REST, OpenAPI, GraphQL, MCP, and local socket
+  control.
+- [Security](security.md): authentication, CSRF, local data, public discovery,
+  and security reporting.
+- [Integrations](integrations.md): API and protocol endpoints, contact
+  integrations, and desktop display support.
+- [Development](development.md): Docker toolchain, verification gates, and
+  GUI smoke checks.
+- [Translating](translating.md): locale workflow and translation conventions.
 
-## Current behavior
+## Product surfaces
 
-The CLI can list, create and close named local PTY instances. Instance
-discovery metadata lives in a private per-user registry and terminal traffic
-uses each instance's local socket. The GUI and TUI currently manage sockets;
-they do not provide the complete workspace and pane behavior in IDEA.md. The
-CLI starts a per-user HTTP server with `casmux --server user`. Its backend
-currently serves the About, Privacy, Consent, Terms, Help, DPO, Security
-Policy, Security Thanks and health pages, along with public About, Privacy,
-Terms, Help, DPO, Security Policy, Security Thanks and health JSON endpoints.
-Consent and CCPA changes use the server-rendered POST forms. The health
-endpoint exposes cached database, in-process cache, disk and scheduler probes,
-build metadata and process-local request counts; totals reset when the server
-restarts. External cache fallback, persisted request metrics, maintenance
-lifecycle state and data-set health registration are not implemented yet. The
-homepage, authenticated instance switcher, browser terminal and remaining
-server routes are not complete yet; see the [API reference](api.md) for the route inventory
-and current backend coverage.
+The CLI manages named per-user instances and provides workspace and pane
+commands, repository and batch helpers, output formatting, and shell
+completions. The TUI and GUI provide socket, workspace, pane, preset, clone,
+and terminal controls. The TUI file tree opens with the configured prefix and
+F4; the GUI has a collapsible workspace file tree. Both keep file access
+inside the persisted workspace root and use `$VISUAL`, `$EDITOR`, or the
+operating system's default handler to open a file.
+
+Editor-aware pane navigation is limited to direct `vi`, `vim`, `nvim`,
+`view`, `helix`, and `hx` commands. In those panes, the configured previous
+and next pane bindings send `Ctrl+W h` and `Ctrl+W l`; other panes use normal
+casmux navigation. Clones copy structure and saved working directories but
+start fresh login shells; they do not replay commands, SSH sessions, or
+coding agents.
+
+## Server and browser
+
+Run the per-user HTTP server with `casmux --server user`. Its server-rendered
+pages include the homepage, login, product information, help, contact,
+privacy, consent, preferences, terms, DPO, security, health, Swagger UI, and
+GraphiQL. Browser sessions can manage their own instances and attach to a live
+pane over `/ws`. The server also provides the versioned REST API, OpenAPI,
+read-only GraphQL, MCP Streamable HTTP, health text output, and the documented
+well-known security and product discovery paths. See the [API reference](api.md)
+for exact routes and response formats.
 
 ## Links
 
 - [Source repository](https://github.com/casapps/casmux)
-- API documentation route: `/server/docs/swagger` (registered by the server;
-  currently returns a maintenance response)
-- GraphiQL route: `/server/docs/graphql` (registered by the server; currently
-  returns a maintenance response)
+- Swagger UI path: `/server/docs/swagger`
+- GraphiQL path: `/server/docs/graphql`
+
+The paths above are text references because this documentation is hosted away
+from a running casmux server.
 
 ## License
 
-Source is MIT licensed; distributed binaries are intended to use
-GPL-3.0-or-later. See the repository's [LICENSE.md](https://github.com/casapps/casmux/blob/main/LICENSE.md).
+Source is MIT licensed; distributed binaries are GPL-3.0-or-later. See
+[LICENSE.md](../LICENSE.md) for license texts and third-party notices.

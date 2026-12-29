@@ -1,14 +1,37 @@
-# Vendored browser documentation assets
+# Vendored browser assets
 
-The files below are unmodified distribution files. Their startup code and
-project theme overrides live outside `static/vendor/`.
+| Name | Version | License | Served files | Loaded by |
+|---|---:|---|---|---|
+| `@xterm/xterm` | `6.0.0` | MIT | `terminal/xterm.js`, `terminal/xterm.css`, `terminal/LICENSE.xterm` | Homepage terminal |
+| `@xterm/addon-fit` | `0.11.0` | MIT | `terminal/addon-fit.js`, `terminal/LICENSE.addon-fit` | Homepage terminal |
+| `swagger-ui-dist` | `5.17.14` | Apache-2.0 | `swagger-ui/swagger-ui-bundle.js`, `swagger-ui/swagger-ui.css`, `swagger-ui/LICENSE` | Swagger UI page |
+| GraphiQL browser bundle | Version not embedded in bundle | MIT | `graphiql/graphiql.min.js`, `graphiql/graphiql.min.css`, `graphiql/LICENSE` | GraphiQL page |
+| React | `18.2.0` | MIT | `graphiql/react.production.min.js`, `graphiql/REACT-LICENSE` | GraphiQL page |
+| ReactDOM | `18.2.0` | MIT | `graphiql/react-dom.production.min.js`, `graphiql/REACT-LICENSE` | GraphiQL page |
+| GraphQL | `16.0.0` | MIT | `graphiql/GRAPHQL-LICENSE` | GraphiQL page |
 
-| Package | Pin | File | Source | SHA-256 | License |
-|---|---|---|---|---|---|
-| swagger-ui-dist | 5.17.14 | `swagger-ui/swagger-ui-bundle.js` | `https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js` | `c2e4a9ef08144839ff47c14202063ecfe4e59e70a4e7154a26bd50d880c88ba1` | `swagger-ui/LICENSE` (Apache-2.0) |
-| swagger-ui-dist | 5.17.14 | `swagger-ui/swagger-ui.css` | `https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css` | `40170f0ee859d17f92131ba707329a88a070e4f66874d11365e9a77d232f6117` | `swagger-ui/LICENSE` (Apache-2.0) |
-| graphiql | 3.8.3 | `graphiql/graphiql.min.js` | `https://cdn.jsdelivr.net/npm/graphiql@3.8.3/graphiql.min.js` | `22faab94067b695e5f7959619fbe686ebcc8955002a0c97d986bcbba4ad4bc2c` | `graphiql/LICENSE` (MIT) |
-| graphiql | 3.8.3 | `graphiql/graphiql.min.css` | `https://cdn.jsdelivr.net/npm/graphiql@3.8.3/graphiql.min.css` | `b1868247f8e0502cd869e581f5f3cb55b334862e7f51b1d6cbace11059b9adc2` | `graphiql/LICENSE` (MIT) |
-| react | 18.2.0 | `graphiql/react.production.min.js` | `https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js` | `4b4969fa4ef3594324da2c6d78ce8766fbbc2fd121fff395aedf997db0a99a06` | `graphiql/REACT-LICENSE` (MIT) |
-| react-dom | 18.2.0 | `graphiql/react-dom.production.min.js` | `https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js` | `21758ed084cd0e37e735722ee4f3957ea960628a29dfa6c3ce1a1d47a2d6e4f7` | `graphiql/REACT-LICENSE` (MIT) |
-| graphql | 16.8.1 | GraphQL runtime bundled in `graphiql/graphiql.min.js`; license notice only | `https://github.com/graphql/graphql-js/tree/v16.8.1` | Bundled by pinned GraphiQL distribution | `graphiql/GRAPHQL-LICENSE` (MIT) |
+| Package | Source archive | SHA-512 SRI |
+|---|---|---|
+| `@xterm/xterm` | `https://registry.npmjs.org/@xterm/xterm/-/xterm-6.0.0.tgz` | `sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg==` |
+| `@xterm/addon-fit` | `https://registry.npmjs.org/@xterm/addon-fit/-/addon-fit-0.11.0.tgz` | `sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g==` |
+
+| Served file | Upstream archive path | Size |
+|---|---|---:|
+| `terminal/xterm.js` | `@xterm/xterm/package/lib/xterm.js` | 488,663 bytes |
+| `terminal/xterm.css` | `@xterm/xterm/package/css/xterm.css` | 7,112 bytes |
+| `terminal/addon-fit.js` | `@xterm/addon-fit/package/lib/addon-fit.js` | 1,521 bytes |
+| `terminal/LICENSE.xterm` | `@xterm/xterm/package/LICENSE` | 1,261 bytes |
+| `terminal/LICENSE.addon-fit` | `@xterm/addon-fit/package/LICENSE` | 1,103 bytes |
+| `swagger-ui/swagger-ui-bundle.js` | `swagger-ui-dist@5.17.14/package/swagger-ui-bundle.js` | 1,452,753 bytes |
+| `swagger-ui/swagger-ui.css` | `swagger-ui-dist@5.17.14/package/swagger-ui.css` | 152,071 bytes |
+| `swagger-ui/LICENSE` | `swagger-ui-dist@5.17.14/package/LICENSE` | 11,358 bytes |
+| `graphiql/graphiql.min.js` | GraphiQL browser bundle; SHA-256 `22faab94067b695e5f7959619fbe686ebcc8955002a0c97d986bcbba4ad4bc2c` | 3,513,580 bytes |
+| `graphiql/graphiql.min.css` | GraphiQL browser bundle | 425,367 bytes |
+| `graphiql/react.production.min.js` | React 18.2.0 production bundle | 10,737 bytes |
+| `graphiql/react-dom.production.min.js` | ReactDOM 18.2.0 production bundle | 131,882 bytes |
+| `graphiql/LICENSE` | GraphQL Contributors license notice | 1,072 bytes |
+| `graphiql/REACT-LICENSE` | React license | 1,086 bytes |
+| `graphiql/GRAPHQL-LICENSE` | GraphQL license | 1,072 bytes |
+
+The served terminal bundle includes screen-reader mode. The fit addon provides
+terminal fitting and resize support. Clipboard and link addons are not included.

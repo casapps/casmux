@@ -91,8 +91,10 @@ socket owner check and closed-parameter validation apply to every method.
 
 | Method | Parameters | Result and behavior |
 |---|---|---|
-| `workspace.list` | `{ "name": string }` | `{ "active": string|null, "workspaces": [{"name": string, "active": boolean, "synchronized_input": boolean}] }` |
-| `workspace.create` | `{ "name": string, "workspace": string }` | Creates an empty workspace, makes it active, and returns its name. Names are non-empty, contain no control characters, and are unique case-insensitively. |
+| `workspace.list` | `{ "name": string }` | `{ "active": string|null, "workspaces": [{"name": string, "root": string, "active": boolean, "synchronized_input": boolean}] }`. `root` is the canonical workspace-root path. |
+| `workspace.create` | `{ "name": string, "workspace": string }` | Creates an empty workspace, makes it active, and returns its name. Names are non-empty, contain no control characters, and are unique case-insensitively. Its root is the active pane's working directory, or the user's home directory when no active pane exists. |
+| `casmux.workspace.create_at` | `{ "name": string, "workspace": string, "root": string }` | Local-client-only method used by CLI workspace creation. It requires an existing directory, stores its canonical path as the new workspace root, and is never exposed through browser control. |
+| `casmux.workspace.root.set` | `{ "name": string, "workspace": string, "root": string }` | Local-client-only internal method used while constructing a full instance clone. It requires an existing directory and stores its canonical path. It is never exposed through browser control. |
 | `workspace.select` | `{ "name": string, "workspace": string }` | Selects an existing workspace and returns its name. |
 | `workspace.rename` | `{ "name": string, "workspace": string, "new_name": string }` | Renames an existing workspace and updates the active name and stored layout references. |
 | `workspace.close` | `{ "name": string, "workspace": string }` | Stops its pane processes and removes it. The last workspace cannot be closed. Closing the active workspace selects the workspace at the removed index, or the final workspace if the removed one was last. |

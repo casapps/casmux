@@ -346,8 +346,7 @@ owner_cookie_suffix: casmuxab
 
 The browser terminal supports the ANSI/VT sequences emitted by the attached
 PTY and adds no project-specific escape-sequence extensions. Vendor provenance
-and MIT license files are recorded in
-`src/server/static/vendor/terminal/VENDOR.md`.
+and MIT license files are recorded in `src/server/static/vendor/VENDOR.md`.
 
 ### JavaScript features
 
@@ -355,7 +354,7 @@ and MIT license files are recorded in
 |---|---|---|---|
 | `static/js/components/browser-terminal.js` | Browser terminal | Render terminal output, send terminal input, resize, and operate instance/workspace/pane controls | Interactive terminal I/O requires keyboard handling; resource controls require authenticated JSON-RPC requests |
 | `static/js/pages/home.js` | Homepage | Connect to `/ws`, exchange JSON-RPC messages, and reconnect when the connection closes | HTML and CSS cannot maintain a WebSocket session or process server-pushed terminal bytes |
-| `static/js/pages/health.js` | Health page | Receive health update events, reload on a server-pushed change, and pause or resume the live refresh countdown | HTML and CSS cannot consume an EventSource stream or react to its server-pushed events |
+| `static/js/app.js` | Health page | Pause or resume the accessible 30-second page refresh countdown | The countdown and its pause control require client-side timing and event handling |
 | `static/js/docs-swagger.js` | Swagger UI page | Mount the interactive Swagger UI from the local OpenAPI document | HTML and CSS cannot render and operate an interactive OpenAPI explorer |
 | `static/js/docs-graphql.js` | GraphiQL page | Mount the interactive GraphiQL editor and send queries to the versioned GraphQL endpoint | HTML and CSS cannot render and operate an interactive GraphQL editor |
 

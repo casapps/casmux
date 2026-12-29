@@ -78,10 +78,13 @@ below are still required to meet the current AI.md and IDEA.md contracts.
 - [ ] Implement the mandatory database, security, logging, TLS, backup,
   update, notification, scheduler, metrics, service, and local-access behavior
   required by AI.md; omit only features AI.md explicitly gates on IDEA.md.
-- [ ] Add the AI.md PART 5/11 remote-only libSQL Hrana driver and its SQLite
-  mirror/recovery behavior; the current database implementation and Cargo
-  features support SQLite only, so the required libSQL compatibility case is
-  not yet runnable.
+- [ ] Finish and verify remote-primary recovery semantics: return the required
+  503 `MAINTENANCE` response while a full sync runs, preserve idempotence if a
+  remote commit succeeds but the mirror commit fails, complete secret-rotation
+  integration, and emit the specified degraded/recovered audit, log and
+  notification events. Normal remote writes, offline journal replay, conflict
+  handling and the AI-named core schema are now wired, but this is not complete
+  until all failure paths and recovery transitions are covered.
 - [ ] Complete update staging, readiness, rollback, and service integration for
   all supported operating systems and modes.
 - [ ] Verify that no undeclared optional feature, route, table, or UI is shipped.
@@ -92,6 +95,9 @@ below are still required to meet the current AI.md and IDEA.md contracts.
   project structure with the current AI.md Parts 1, 3, 6, and 7.
 - [ ] Add the required unit, integration, browser, container, and service tests
   for observable AI.md rules, plus the prescribed coverage and security gates.
+- [ ] Establish the exact upstream release provenance and source integrity for
+  the existing GraphiQL browser bundle; its current bundle does not identify a
+  release version, so it cannot yet be verified as a pinned release.
 - [ ] Complete and verify equivalent GitHub, GitLab, Gitea, Forgejo, and Jenkins
   workflows, release automation, license checks, Renovate updates, secret
   scanning, workflow policy, and static-binary checks.

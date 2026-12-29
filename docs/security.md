@@ -1,48 +1,81 @@
 # Security
 
-casmux is unreleased. Its CLI starts named PTY instances as the invoking user
-and stores instance discovery records in a per-user socket directory. Commands
-run with that user's privileges. Working directories and command paths are
-local data; protect the user's data and socket directories accordingly.
+casmux runs terminal commands with the operating-system privileges of the
+user who launched the instance. A command, shell, SSH client, or coding agent
+in a pane has the same access as that user. Keep local configuration, data,
+instance sockets, and workspaces private to their owners.
 
 ## Browser and server security
 
-The server persona starts the HTTP router. The router includes server-rendered
-routes such as `/server/auth/login`, `/server/preferences`, `/server/healthz`,
-`/server/contact` and `/server/docs/swagger`, plus versioned API routes under
-`/api/{api_version}/server/`. Several route handlers still return a maintenance
-response because their services are not implemented. Route registration does
-not mean authentication or a complete web application is available; review
-each handler before exposing the listener beyond a trusted local network.
+The server can run in per-user or system service mode. Per-user instance
+operations go through the owning user's relay and private instance socket;
+the global registry contains discovery metadata and does not carry terminal
+traffic. Browser login uses an authenticated user session. WebSocket upgrades
+check the request origin, and browser attachment does not create or close an
+instance. API and MCP bearer credentials are sent in the authorization header,
+not in URLs.
 
-The consent and CCPA forms use a double-submit `csrf_token` cookie and hidden
-form field. CSRF checks apply to frontend form actions when the request origin
-is cross-site or unknown. Bearer requests and `/api/**` paths are outside the
-CSRF check. The `web.csrf.enabled` setting defaults to `true`; `secure` accepts
-`auto`, `true` or `false`; `exempt_paths` accepts glob patterns for frontend
-paths only. Invalid patterns do not exempt a path. Disabling CSRF is intended
-only for deployments with no browser forms.
+Server-rendered write forms use CSRF tokens. The middleware checks the
+double-submit cookie and form token for cross-site or unknown-origin browser
+requests. Versioned API paths are outside the form CSRF check; operations that
+change owner data still require their authorized owner token. Browser
+preferences and owner tokens are kept separately, and token listings mask
+secrets. Primary and linked token values are returned only on explicit
+creation, reveal, or rotation operations.
 
-## Public health and well-known paths
+Requests receive standard security headers and a request ID. Access and error
+logs support configured formats, rotation and retention; sensitive credential
+values are redacted. Routine HTTP outcomes are recorded locally without
+per-request webhooks. Report and owner-token operations use their configured
+rate limits; the browser-report endpoint also has a per-IP limit.
 
-The source declares `/server/healthz`, `/api/healthz`,
-`/api/{api_version}/server/healthz`, `/.well-known/security.txt`,
-`/.well-known/pgp-key.asc`, `/.well-known/llms.txt` and `/llms.txt`. These
-paths are handled by the server router, but some health, security and
-well-known behavior is incomplete. No claim is made here about live rate
-limiting or a working reporting intake.
+## Health and public discovery
 
-## Security reports
+The public health endpoints are `/server/healthz`, the optional `/healthz`
+alias when `healthz.root.enabled=true` (disabled by default),
+`/api/{api_version}/server/healthz`, `/api/healthz`, and the versioned
+plain-text `/api/{api_version}/server/healthz.txt`. They expose the public
+health snapshot, not operator paths or credentials. Text browsers receive a
+server-rendered no-JavaScript HTML health page.
 
-The server router declares `/server/security/report/{tracking_id}` and
-`POST /api/{api_version}/server/reports/{name}`, but the report intake service
-is not implemented. This repository does not publish a configured reporting
-email or live intake service. Do not include exploit details in a public issue.
+The server defines these public well-known and discovery paths:
 
-## Local data
+| Path | Purpose |
+| --- | --- |
+| `/.well-known/security.txt` | Security contact and disclosure instructions. |
+| `/.well-known/pgp-key.asc` | Public security key when a key is configured. |
+| `/.well-known/llms.txt` and `/llms.txt` | Machine-readable product and route guidance. |
+| `/api/autodiscover` | Discover the current API version. |
 
-The current runtime stores registry metadata in a per-user `registry.json`
-file and launches the instance command in a PTY. Instance sockets are
-user-owned. The separate workspace and recovery state stores are not yet wired
-into startup. Do not treat the server route declarations as proof that browser
-authentication or cross-user isolation is operational.
+Unknown `/.well-known/*` entries return not found. Routes such as OpenID
+Provider Metadata, WebFinger, Apple association, Android App Links, and
+MTA-STS are not defined by casmux.
+
+## Security reporting
+
+Use the public `/server/security` page for disclosure guidance and
+`/server/security/policy` for the coordinated disclosure policy. Human
+submissions use the contact form at `/server/contact`; a successful security
+report receives a tracking link at `/server/security/report/{tracking_id}`.
+The server can encrypt a report to the configured PGP key when one is
+available.
+
+Browser-generated reports use
+`POST /api/{api_version}/server/reports/{name}`. Supported names are `csp`,
+`nel`, `default`, `deprecation`, `intervention`, `crash`, and `error`. The
+endpoint checks the report media type, limits report bodies to 64 KiB, applies
+a per-IP limit, and returns an empty `204 No Content` response on success.
+This machine endpoint is not the human security disclosure form.
+
+## Local data and external services
+
+Instance records, sockets, workspaces, panes, and process output belong to the
+local operating-system user. A workspace file tree is confined to its
+persisted root and rejects paths outside it, including paths reached through
+symlinks. Cloning starts fresh login shells and does not copy or replay a
+running process, SSH connection, or coding agent.
+
+The built-in contact challenge is the default. An external CAPTCHA provider
+is opt-in and receives the challenge data and visitor IP needed for
+verification. casmux does not send terminal commands, output, environment
+values, or workspace state to that provider.
