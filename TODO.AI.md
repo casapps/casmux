@@ -78,6 +78,10 @@ below are still required to meet the current AI.md and IDEA.md contracts.
 - [ ] Implement the mandatory database, security, logging, TLS, backup,
   update, notification, scheduler, metrics, service, and local-access behavior
   required by AI.md; omit only features AI.md explicitly gates on IDEA.md.
+- [ ] Add the AI.md PART 5/11 remote-only libSQL Hrana driver and its SQLite
+  mirror/recovery behavior; the current database implementation and Cargo
+  features support SQLite only, so the required libSQL compatibility case is
+  not yet runnable.
 - [ ] Complete update staging, readiness, rollback, and service integration for
   all supported operating systems and modes.
 - [ ] Verify that no undeclared optional feature, route, table, or UI is shipped.
