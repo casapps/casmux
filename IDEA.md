@@ -137,9 +137,10 @@ owner_cookie_suffix: casmuxab
   navigation is enabled only while a supported editor is positively detected
   in the focused pane; otherwise casmux keeps its own pane navigation.
   Supported editors are `vi`, `vim`, `nvim`, `view`, `helix`, and `hx`, matched
-  case-insensitively by the launched executable basename. In those panes, the
-  configured previous/next-pane bindings send the editor's window-navigation
-  keys (`Ctrl+W h` and `Ctrl+W l`); other panes use casmux pane navigation.
+  case-insensitively by the pane's launched executable basename. In those
+  panes, the configured previous/next-pane bindings send the editor's
+  window-navigation keys (`Ctrl+W h` and `Ctrl+W l`); other panes use casmux
+  pane navigation.
 - Offer reusable workspace presets for shells, development languages, AI-agent
   work, DevOps, monitoring, databases, builds, testing, SSH, and general
   productivity. Presets can be customized and named.
